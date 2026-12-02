@@ -477,6 +477,7 @@ namespace QRiFi
                 {"CopyFailed", "Copy failed: "},
                 {"SaveTitle", "Save QR code"},
                 {"SaveFilter", "PNG image (*.png)|*.png|SVG graphic (*.svg)|*.svg"},
+                {"Overwrite", "{0} already exists.\nDo you want to replace it?"},
                 {"Error", "Error: "},
             }),
             new Language("de", "Deutsch", new Dictionary<string, string>
@@ -503,6 +504,7 @@ namespace QRiFi
                 {"CopyFailed", "Kopieren fehlgeschlagen: "},
                 {"SaveTitle", "QR-Code speichern"},
                 {"SaveFilter", "PNG-Bild (*.png)|*.png|SVG-Grafik (*.svg)|*.svg"},
+                {"Overwrite", "{0} ist bereits vorhanden.\nMöchten Sie die Datei ersetzen?"},
                 {"Error", "Fehler: "},
             }),
         };
@@ -895,6 +897,11 @@ namespace QRiFi
                 // Format kommt aus dem gewählten Filter; die Endung wird passend erzwungen
                 bool svg = dlg.FilterIndex == 2;
                 string file = Path.ChangeExtension(dlg.FileName, svg ? ".svg" : ".png");
+                // Der Dialog hat nur für dlg.FileName nach dem Überschreiben gefragt – bei geänderter Endung erneut fragen
+                if (!string.Equals(file, dlg.FileName, StringComparison.OrdinalIgnoreCase) && File.Exists(file) &&
+                    MessageBox.Show(this, string.Format(T("Overwrite"), Path.GetFileName(file)), T("SaveTitle"),
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    return;
                 try
                 {
                     if (svg)
