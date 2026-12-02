@@ -87,6 +87,7 @@ on every build.
 | **Dependabot** checks all pinned GitHub Actions for updates | Mondays | `.github/dependabot.yml` |
 | **Dependabot security updates**: fix PRs for vulnerable dependencies | as soon as an advisory appears | repository setting |
 | **Security audit**: zizmor checks every workflow (injection, permissions, unpinned actions, …); findings open an issue labelled `security-audit` | Mondays, or by hand | `security-audit.yml` |
+| **Claude security review**: Claude Code reads the whole code base, fixes clear security problems and writes a report. The workflow (not Claude) opens an issue labelled `claude-security-review` and, if code changed, a fix PR and starts both builds for it. Fix PRs are never merged automatically. Needs the secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) or `ANTHROPIC_API_KEY`. | Mondays, or by hand | `claude-security-review.yml` |
 | **Automatic fix**: Dependabot minor/patch PRs are merged by themselves once the Windows and macOS builds (including the self-test) pass. Major updates wait for review. | on every Dependabot PR | `pull-request.yml` |
 
 The audit can also list open Dependabot alerts if a fine-grained token with "Dependabot alerts:

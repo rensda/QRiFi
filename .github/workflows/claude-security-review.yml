@@ -1,0 +1,126 @@
+# QRiFi – wöchentliches KI-Sicherheits-Review mit Claude Code (anthropics/claude-code-action).
+# Copyright © 2026 René Leitner
+#
+# Ablauf:
+#   1. Claude liest den gesamten Code und behebt eindeutige Sicherheitsprobleme direkt in den Dateien.
+#      Claude bekommt NUR Lese-/Schreibwerkzeuge für Dateien – keine Shell, kein git, keine GitHub-Rechte.
+#   2. Der Workflow (nicht Claude) legt den Bericht als Issue "claude-security-review" an und – falls
+#      Claude Code geändert hat – einen Branch mit Pull Request. Danach startet er beide Builds
+#      (inkl. Selbsttest) für den Branch. Sicherheits-Fixes werden NIE automatisch gemergt.
+#
+# Voraussetzung: Secret CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) oder ANTHROPIC_API_KEY.
+# Start: jeden Montag 06:00 UTC, oder manuell unter Actions → "Claude security review" → "Run workflow".
+
+name: Claude security review
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-security-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write        # Fix-Branch pushen (nur im Schritt "Publish", nicht durch Claude)
+      pull-requests: write   # Fix-PR anlegen
+      issues: write          # Bericht als Issue
+      actions: write         # Builds für den Fix-Branch starten
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Claude security review
+        uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 60
+            --allowedTools Read,Glob,Grep,Edit,Write
+            --disallowedTools Bash,WebFetch,WebSearch
+          prompt: |
+            You are doing the weekly security review of QRiFi, a WiFi QR code generator.
+            Repository layout: QRiFi.cs (Windows, C# WinForms, .NET Framework 4.x), mac/QRiFi.swift
+            (macOS, SwiftUI), build.ps1 / build-msi.ps1 (Windows build and MSI without WiX),
+            mac/build-mac.sh (DMG/PKG/ZIP), .github/workflows/*.yml (CI, release, Dependabot auto-merge),
+            tests/vectors.txt (reference QR codes; never edit this file or tests/make-vectors.py).
+
+            Review the whole repository for real, exploitable security problems, for example:
+            - handling of the WiFi password (leaks to disk, logs, settings files, clipboard history)
+            - file saving (path handling, overwriting, injection into the SVG output)
+            - DLL loading / search paths, unsafe native calls, installer (MSI/PKG) issues
+            - GitHub Actions: script injection via expressions inside run blocks, token permissions, untrusted checkouts,
+              the Dependabot auto-merge conditions, release integrity
+            - anything that would make the QR payload differ from the WIFI: format (escaping)
+
+            Rules:
+            - Only report findings you are confident are real, with file:line and a concrete scenario.
+              No style nits, no hypothetical hardening without a scenario.
+            - Fix a finding directly in the files ONLY when the fix is small, clearly correct and
+              keeps both apps' behaviour identical (Windows and macOS must stay in sync). Do not
+              change the QR encoder unless you found a real bug. Otherwise report it unfixed.
+            - Always write your report to the file .claude-review/report.md (create the folder),
+              in English, with these sections: "Summary" (one paragraph), "Fixed" (list),
+              "Not fixed" (list, with why), "Checked and fine" (short list).
+              If you found nothing, say so in the Summary.
+
+      - name: Publish report and fix
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          report=".claude-review/report.md"
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "Weekly Claude security review – run: $RUN_URL"
+            echo
+            if [ -s "$report" ]; then
+              head -c 60000 "$report"
+            else
+              echo "No report was written (the review step failed or did not finish). See the run log."
+            fi
+          } > "$body"
+
+          # Änderungen von Claude (ohne den Bericht selbst) als Branch + PR
+          rm -rf .claude-review
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          pr_line=""
+          if [ -n "$(git status --porcelain)" ]; then
+            branch="claude/security-fix-$RUN_ID"
+            git switch -c "$branch"
+            git add -A
+            git commit -q -m "Security fixes from the weekly Claude review" \
+                       -m "Run: $RUN_URL"
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q origin "$branch"
+            pr_url="$(gh pr create --base main --head "$branch" \
+                       --title "Security fixes from the weekly Claude review" \
+                       --body-file "$body")"
+            # Von GITHUB_TOKEN angelegte PRs starten keine pull_request-Workflows – Builds daher direkt
+            gh workflow run build-windows.yml --ref "$branch"
+            gh workflow run build-mac.yml --ref "$branch"
+            pr_line="Fix PR (review before merging; builds started for the branch): $pr_url"
+          fi
+          if [ -n "$pr_line" ]; then printf '\n\n---\n%s\n' "$pr_line" >> "$body"; fi
+
+          gh label create claude-security-review --force --color 5319E7 --description "Weekly security review by Claude"
+          gh issue create --label claude-security-review \
+            --title "Claude security review $(date -u +%Y-%m-%d)" --body-file "$body"
