@@ -97,6 +97,11 @@ jobs:
           set -euo pipefail
           report=".claude-review/report.md"
           body="$RUNNER_TEMP/issue.md"
+          # Ohne Bericht (z. B. Anmeldung fehlgeschlagen) kein leeres Issue – der fehlgeschlagene Lauf meldet sich selbst
+          if [ ! -s "$report" ]; then
+            echo "No report written – no issue created. See the step 'Show Claude error'."
+            exit 0
+          fi
           {
             echo "Weekly Claude security review – run: $RUN_URL"
             echo
