@@ -80,6 +80,19 @@ cd mac && ./build-mac.sh       # compiles, runs the self-test, builds DMG, PKG a
 (`tests/make-vectors.py`). Both apps must reproduce every module exactly (`--selftest`); CI runs it
 on every build.
 
+## Security automation
+
+| What | When | Workflow |
+|------|------|----------|
+| **Dependabot** checks all pinned GitHub Actions for updates | Mondays | `.github/dependabot.yml` |
+| **Dependabot security updates**: fix PRs for vulnerable dependencies | as soon as an advisory appears | repository setting |
+| **Security audit**: zizmor checks every workflow (injection, permissions, unpinned actions, …); findings open an issue labelled `security-audit` | Mondays, or by hand | `security-audit.yml` |
+| **Automatic fix**: Dependabot minor/patch PRs are merged by themselves once the Windows and macOS builds (including the self-test) pass. Major updates wait for review. | on every Dependabot PR | `pull-request.yml` |
+
+The audit can also list open Dependabot alerts if a fine-grained token with "Dependabot alerts:
+read" is stored as the secret `DEPENDABOT_ALERTS_TOKEN`; without it this step is skipped (GitHub
+still e-mails you about alerts).
+
 ## Release
 
 1. Raise the version in `QRiFi.cs` (`AssemblyFileVersion`) and `mac/build-mac.sh` (`VERSION`).
