@@ -40,6 +40,31 @@ jobs:
         with:
           persist-credentials: false
 
+      # Prüft nur die Form des Tokens (Länge, Präfix, erlaubte Zeichen) – der Wert selbst wird nie ausgegeben
+      - name: Check token format
+        env:
+          OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$OAUTH_TOKEN" ]; then
+            echo "CLAUDE_CODE_OAUTH_TOKEN: ${#OAUTH_TOKEN} characters"
+            if [[ "$OAUTH_TOKEN" =~ ^sk-ant-oat01-[A-Za-z0-9_-]+$ ]]; then
+              echo "Format OK (sk-ant-oat01-…, only allowed characters)."
+            else
+              case "$OAUTH_TOKEN" in
+                sk-ant-oat01-*) echo "::error::Token starts correctly but contains spaces, line breaks or other characters." ;;
+                sk-ant-*) echo "::error::This is an Anthropic key of another kind, not a Claude Code OAuth token (sk-ant-oat01-…)." ;;
+                *) echo "::error::The secret does not start with sk-ant-oat01- – it is not a Claude Code OAuth token." ;;
+              esac
+              exit 1
+            fi
+          elif [ -n "$API_KEY" ]; then
+            echo "Using ANTHROPIC_API_KEY (${#API_KEY} characters)."
+          else
+            echo "::error::Neither CLAUDE_CODE_OAUTH_TOKEN nor ANTHROPIC_API_KEY is set."
+            exit 1
+          fi
+
       - name: Claude security review
         id: claude
         uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
