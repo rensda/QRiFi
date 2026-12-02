@@ -1,0 +1,14 @@
+# Build-Ausgaben (werden von den Build-Skripten bzw. GitHub Actions erzeugt)
+dist/
+mac/build/
+mac/dist/
+*.exe
+.superpowers/
+
+# Persönliche Einstellungen der App
+QRiFi.ini
+
+# Private Schlüssel NIEMALS hochladen
+*.pfx
+*.p12
+*.key
