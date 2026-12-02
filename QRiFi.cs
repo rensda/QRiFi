@@ -469,6 +469,7 @@ namespace QRiFi
                 {"NeedPw", "Please enter the WiFi password."},
                 {"ShortPw", "Note: WPA passwords have at least 8 characters. Please check."},
                 {"LongSsid", "Note: network names have at most 32 bytes. Please check."},
+                {"LongPw", "Note: WPA passwords have at most 63 characters. Please check."},
                 {"Ready", "Done. Scan the code with a phone camera to test it."},
                 {"Saved", "Saved to:\n"},
                 {"SaveFailed", "Saving failed: "},
@@ -494,6 +495,7 @@ namespace QRiFi
                 {"NeedPw", "Bitte das WLAN-Passwort eingeben."},
                 {"ShortPw", "Hinweis: WPA-Passwörter haben mindestens 8 Zeichen. Bitte prüfen."},
                 {"LongSsid", "Hinweis: WLAN-Namen haben höchstens 32 Byte. Bitte prüfen."},
+                {"LongPw", "Hinweis: WPA-Passwörter haben höchstens 63 Zeichen. Bitte prüfen."},
                 {"Ready", "Fertig. Zum Testen den Code mit der Handykamera scannen."},
                 {"Saved", "Gespeichert unter:\n"},
                 {"SaveFailed", "Speichern fehlgeschlagen: "},
@@ -856,7 +858,8 @@ namespace QRiFi
                 {
                     qr = new QrCode(Encoding.UTF8.GetBytes(Wifi.Payload(txtSsid.Text, open, txtPw.Text, chkHidden.Checked)));
                     if (Encoding.UTF8.GetByteCount(txtSsid.Text) > 32) SetStatus(T("LongSsid"), pal.Warn);
-                    else if (!open && txtPw.Text.Length < 8) SetStatus(T("ShortPw"), pal.Warn);
+                    else if (!open && Encoding.UTF8.GetByteCount(txtPw.Text) < 8) SetStatus(T("ShortPw"), pal.Warn);
+                    else if (!open && Encoding.UTF8.GetByteCount(txtPw.Text) > 63) SetStatus(T("LongPw"), pal.Warn);
                     else SetStatus(T("Ready"), pal.Ok);
                 }
                 catch (Exception ex) { SetStatus(T("Error") + ex.Message, pal.Error); }
@@ -889,13 +892,16 @@ namespace QRiFi
                 dlg.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 dlg.FileName = "WLAN-" + SafeFileName(txtSsid.Text) + ".png";
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                // Format kommt aus dem gewählten Filter; die Endung wird passend erzwungen
+                bool svg = dlg.FilterIndex == 2;
+                string file = Path.ChangeExtension(dlg.FileName, svg ? ".svg" : ".png");
                 try
                 {
-                    if (dlg.FileName.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
-                        File.WriteAllText(dlg.FileName, qr.ToSvg(4), new UTF8Encoding(false));
+                    if (svg)
+                        File.WriteAllText(file, qr.ToSvg(4), new UTF8Encoding(false));
                     else
-                        using (var bmp = qr.ToBitmap(20, 4)) bmp.Save(dlg.FileName, ImageFormat.Png);
-                    SetStatus(T("Saved") + dlg.FileName, pal.Ok);
+                        using (var bmp = qr.ToBitmap(20, 4)) bmp.Save(file, ImageFormat.Png);
+                    SetStatus(T("Saved") + file, pal.Ok);
                 }
                 catch (Exception ex) { SetStatus(T("SaveFailed") + ex.Message, pal.Error); }
             }

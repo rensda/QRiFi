@@ -42,4 +42,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+        run: |
+          set -euo pipefail
+          # Nur mergen, wenn ALLE Commits von Dependabot stammen (kein nachgeschobener fremder Commit)
+          others="$(gh pr view "$PR_URL" --json commits \
+                    --jq '[.commits[].authors[].login] | map(select(. != "dependabot[bot]")) | length')"
+          if [ "$others" != "0" ]; then
+            echo "PR contains commits not authored by Dependabot – leaving it for review."
+            exit 0
+          fi
+          gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"

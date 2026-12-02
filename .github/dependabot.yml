@@ -1,6 +1,6 @@
 # QRiFi – Dependabot: prüft jede Woche die GitHub Actions (die einzigen Abhängigkeiten).
 # Minor-/Patch-Updates kommen gesammelt in einem PR und werden nach grünen Builds
-# automatisch gemergt (dependabot-automerge.yml). Major-Updates bleiben zur Prüfung offen.
+# automatisch gemergt (pull-request.yml). Major-Updates bleiben zur Prüfung offen.
 
 version: 2
 

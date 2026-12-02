@@ -346,10 +346,15 @@ struct QrCode {
 // MARK: - WiFi payload (understood by iOS and Android cameras)
 
 enum Wifi {
+    /// Escapes per Unicode scalar (not per Character): a ";" followed by a combining mark
+    /// forms one Character in Swift and would otherwise stay unescaped.
     static func escape(_ text: String) -> String {
-        var t = text
-        for ch in ["\\", ";", ",", ":", "\""] { t = t.replacingOccurrences(of: ch, with: "\\" + ch) }
-        return t
+        var out = String.UnicodeScalarView()
+        for s in text.unicodeScalars {
+            if "\\;,:\"".unicodeScalars.contains(s) { out.append("\\") }
+            out.append(s)
+        }
+        return String(out)
     }
 
     static func payload(ssid: String, open: Bool, password: String, hidden: Bool) -> String {
@@ -447,6 +452,8 @@ enum L10n {
             "NeedPw": "Please enter the WiFi password.",
             "ShortPw": "Note: WPA passwords have at least 8 characters. Please check.",
             "LongSsid": "Note: network names have at most 32 bytes. Please check.",
+            "LongPw": "Note: WPA passwords have at most 63 characters. Please check.",
+            "CopyFailed": "Copy failed.",
             "TooLong": "The data is too long for a QR code.",
             "Ready": "Done. Scan the code with a phone camera to test it.",
             "Saved": "Saved to: ",
@@ -469,6 +476,8 @@ enum L10n {
             "NeedPw": "Bitte das WLAN-Passwort eingeben.",
             "ShortPw": "Hinweis: WPA-Passwörter haben mindestens 8 Zeichen. Bitte prüfen.",
             "LongSsid": "Hinweis: WLAN-Namen haben höchstens 32 Byte. Bitte prüfen.",
+            "LongPw": "Hinweis: WPA-Passwörter haben höchstens 63 Zeichen. Bitte prüfen.",
+            "CopyFailed": "Kopieren fehlgeschlagen.",
             "TooLong": "Die Daten sind zu lang für einen QR-Code.",
             "Ready": "Fertig. Zum Testen den Code mit der Handykamera scannen.",
             "Saved": "Gespeichert unter: ",
@@ -544,15 +553,16 @@ final class Model: ObservableObject {
         guard let code = QrCode(data: Array(payload.utf8)) else { setStatus("TooLong", 3); return }
         qr = code
         if ssid.utf8.count > 32 { setStatus("LongSsid", 2) }
-        else if !open && password.count < 8 { setStatus("ShortPw", 2) }
+        else if !open && password.utf8.count < 8 { setStatus("ShortPw", 2) }
+        else if !open && password.utf8.count > 63 { setStatus("LongPw", 2) }
         else { setStatus("Ready", 1) }
     }
 
     private var safeFileName: String {
-        let bad = CharacterSet(charactersIn: "/\\:*?\"<>|")
+        let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let cleaned = ssid.unicodeScalars.map { bad.contains($0) ? "_" : String($0) }.joined()
             .trimmingCharacters(in: .whitespaces)
-        return cleaned.isEmpty ? "WLAN" : cleaned
+        return cleaned.isEmpty ? "WLAN" : String(cleaned.prefix(100))
     }
 
     func save() {
@@ -567,6 +577,7 @@ final class Model: ObservableObject {
         let popup = NSPopUpButton(frame: .zero, pullsDown: false)
         popup.addItems(withTitles: ["PNG", "SVG"])
         let handler = FormatHandler(panel: panel)
+        defer { withExtendedLifetime(handler) {} }   // must outlive the open panel
         popup.target = handler
         popup.action = #selector(FormatHandler.changed(_:))
         let label = NSTextField(labelWithString: t("Format"))
@@ -575,7 +586,6 @@ final class Model: ObservableObject {
         panel.accessoryView = stack
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        withExtendedLifetime(handler) {}
         do {
             if url.pathExtension.lowercased() == "svg" {
                 try qr.svg().write(to: url, atomically: true, encoding: .utf8)
@@ -590,7 +600,8 @@ final class Model: ObservableObject {
     }
 
     func copy() {
-        guard let qr = qr, let data = qr.pngData(scale: 10) else { return }
+        guard let qr = qr else { return }
+        guard let data = qr.pngData(scale: 10) else { setStatus("CopyFailed", 3); return }
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setData(data, forType: .png)

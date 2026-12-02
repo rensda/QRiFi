@@ -9,7 +9,7 @@
   Aufruf:   .\build-msi.ps1 [-Platform x64,arm64] [-Manufacturer "..."] [-CertThumbprint ...] [-TimestampServer ""] [-NoSign]
   Ergebnis: .\dist\QRiFi-<Version>-x64.msi und .\dist\QRiFi-<Version>-arm64.msi
 
-  Die EXE ist AnyCPU und läuft auf x64 und Arm64 nativ; die beiden MSIs unterscheiden sich
+  Die EXE ist AnyCPU: nativ auf x64 und Windows 11 on Arm (.NET 4.8.1), emuliert auf Windows 10 on Arm; die beiden MSIs unterscheiden sich
   nur in der Zielplattform (das Arm64-MSI braucht Windows Installer 5.0 = Windows 10/11 on Arm).
   Beide nutzen denselben UpgradeCode: ein Wechsel x64 <-> Arm64 ersetzt die Installation.
 

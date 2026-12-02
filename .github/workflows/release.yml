@@ -161,7 +161,12 @@ jobs:
           cat ../notes.md
 
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
-            echo "Release $TAG existiert – Dateien und Notes werden ersetzt."
+            # Veröffentlichte Releases nie still ersetzen – nur Entwürfe dürfen neu befüllt werden
+            if [ "$(gh release view "$TAG" -R "$REPO" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "::error::Release $TAG ist bereits veröffentlicht – Dateien werden NICHT ersetzt."
+              exit 1
+            fi
+            echo "Release-Entwurf $TAG existiert – Dateien und Notes werden ersetzt."
             gh release upload "$TAG" "${FILES[@]}" --clobber -R "$REPO"
             gh release edit "$TAG" -R "$REPO" --notes-file ../notes.md
           else

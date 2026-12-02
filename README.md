@@ -30,7 +30,7 @@ and Android (10+).
 |------|------------|
 | `QRiFi-<version>-x64.msi` | Windows x64 installer. Installs to `C:\Program Files\QRiFi` with a Start menu shortcut. |
 | `QRiFi-<version>-arm64.msi` | Windows on Arm installer (Snapdragon / Copilot+ PCs). |
-| `QRiFi-<version>-portable.exe` | Windows, portable, runs natively on x64 and Arm64. |
+| `QRiFi-<version>-portable.exe` | Windows, portable. Runs natively on x64 and on Windows 11 on Arm (.NET Framework 4.8.1); emulated on Windows 10 on Arm. |
 | `QRiFi-<version>.dmg` | macOS (Apple Silicon): drag QRiFi to Applications. |
 | `QRiFi-<version>.pkg` | macOS installer package for MDM or a silent installation. |
 | `QRiFi-<version>-macOS.zip` | macOS, the app on its own. |
@@ -90,8 +90,8 @@ on every build.
 | **Automatic fix**: Dependabot minor/patch PRs are merged by themselves once the Windows and macOS builds (including the self-test) pass. Major updates wait for review. | on every Dependabot PR | `pull-request.yml` |
 
 The audit can also list open Dependabot alerts if a fine-grained token with "Dependabot alerts:
-read" is stored as the secret `DEPENDABOT_ALERTS_TOKEN`; without it this step is skipped (GitHub
-still e-mails you about alerts).
+read" is stored as the secret `DEPENDABOT_ALERTS_TOKEN`; without it the step only notes that the
+alerts could not be read and passes (GitHub still e-mails you about alerts).
 
 ## Release
 
