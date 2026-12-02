@@ -1,5 +1,6 @@
 # QRiFi – baut die macOS-Version für Apple Silicon (DMG, PKG, ZIP) auf einem GitHub-Mac-Runner.
 # Copyright © 2026 René Leitner
+# (probe)
 #
 # Start: automatisch bei jedem Push auf "main" (Änderungen in mac/), oder manuell
 #        unter Actions → "Build macOS" → "Run workflow".
