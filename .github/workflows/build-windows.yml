@@ -87,7 +87,7 @@ jobs:
       - name: Check results
         run: |
           Get-ChildItem QRiFi.exe, dist\*.msi | Format-Table Name, Length -AutoSize
-          Get-AuthenticodeSignature QRiFi.exe, (Get-ChildItem dist\*.msi).FullName |
+          Get-AuthenticodeSignature -FilePath (@('QRiFi.exe') + @((Get-ChildItem dist\*.msi).FullName)) |
               Format-Table @{n='Datei';e={Split-Path $_.Path -Leaf}}, Status, @{n='Signiert von';e={$_.SignerCertificate.Subject}} -AutoSize
 
       - name: Upload artifacts

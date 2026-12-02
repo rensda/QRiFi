@@ -1,0 +1,45 @@
+# QRiFi – Prüfung jedes Pull Requests + automatische Übernahme von Dependabot-Updates.
+# Copyright © 2026 René Leitner
+#
+# Baut Windows und macOS (inkl. Selbsttest gegen tests/vectors.txt). Sind beide Builds grün und
+# kommt der PR von Dependabot aus der Gruppe "minor-and-patch" (GitHub Actions), wird er per
+# Squash gemergt. Major-Updates und alle anderen PRs bleiben zur Prüfung offen.
+
+name: Pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    uses: ./.github/workflows/build-windows.yml
+
+  mac:
+    uses: ./.github/workflows/build-mac.yml
+
+  automerge:
+    needs: [windows, mac]
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/github_actions/') &&
+      contains(github.head_ref, 'minor-and-patch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the Dependabot update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"
