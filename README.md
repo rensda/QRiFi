@@ -1,0 +1,94 @@
+# QRiFi – WiFi QR Code Generator
+
+QRiFi turns your WiFi name and password into a QR code. Guests point their phone camera at it and
+join the network, without typing the password. Works with the built-in camera on iPhone (iOS 11+)
+and Android (10+).
+
+- **Windows 10/11, x64 and Arm64** (MSI per platform, or one portable EXE for both)
+- **macOS 13 or newer on Apple Silicon** (DMG, PKG or ZIP)
+- UI languages: English, Deutsch (follows the system language, can be switched)
+- No network access, no telemetry, no account. QRiFi never stores your WiFi name or password.
+
+## Features
+
+- **Live preview** while you type, always black on white with a quiet zone (also in dark mode).
+- **WPA / WPA2 / WPA3** or **open** networks, plus **hidden** networks.
+- Special characters (`; , : \ "`), umlauts and emoji in the name or password are encoded
+  correctly.
+- **Save** as PNG (high resolution, for printing) or SVG (vector, any size).
+- **Copy** the image to the clipboard, e.g. to paste it into Word or a sign.
+- Hints for typical mistakes: a WPA password shorter than 8 characters, a network name longer than
+  32 bytes.
+- **Dark mode:** "System", "Light" or "Dark".
+- Built-in QR encoder (byte mode, error correction level M), no third-party libraries.
+
+## Install
+
+**Download:** [latest release](https://github.com/rensda/QRiFi/releases/latest)
+
+| File | What it is |
+|------|------------|
+| `QRiFi-<version>-x64.msi` | Windows x64 installer. Installs to `C:\Program Files\QRiFi` with a Start menu shortcut. |
+| `QRiFi-<version>-arm64.msi` | Windows on Arm installer (Snapdragon / Copilot+ PCs). |
+| `QRiFi-<version>-portable.exe` | Windows, portable, runs natively on x64 and Arm64. |
+| `QRiFi-<version>.dmg` | macOS (Apple Silicon): drag QRiFi to Applications. |
+| `QRiFi-<version>.pkg` | macOS installer package for MDM or a silent installation. |
+| `QRiFi-<version>-macOS.zip` | macOS, the app on its own. |
+| `SHA256SUMS.txt` | Checksums of all files. |
+
+### Windows
+
+```powershell
+msiexec /i QRiFi-1.0.0-x64.msi /qn
+```
+
+- Per-machine package, needs administrator rights. Use the `-arm64.msi` on Windows on Arm.
+- Both MSIs share one upgrade code: a newer version replaces the old one, also when switching
+  between x64 and Arm64.
+- Settings (language, theme): `%APPDATA%\QRiFi\QRiFi.ini` when installed, or `QRiFi.ini` next to
+  the portable EXE.
+
+**Code signing:** without the `WINDOWS_CERT_PFX` / `WINDOWS_CERT_PASSWORD` secrets the files are
+unsigned and SmartScreen warns on first start ("More info" → "Run anyway").
+
+### macOS
+
+Open the DMG and drag QRiFi to Applications. The app is ad-hoc signed; on first start
+right-click → **Open**, or allow it under System Settings → Privacy & Security. With an Apple
+Developer ID (secrets `MACOS_CERT_P12` etc., see `.github/workflows/build-mac.yml`) it is signed and
+notarized instead.
+
+## Build
+
+**Windows** (no Visual Studio needed, uses the C# compiler that ships with Windows):
+
+```powershell
+.\build.ps1                    # QRiFi.exe
+.\build-msi.ps1 -NoSign        # dist\QRiFi-<version>-x64.msi and -arm64.msi
+.\QRiFi.exe --selftest tests\vectors.txt
+```
+
+**macOS** (Xcode Command Line Tools):
+
+```bash
+cd mac && ./build-mac.sh       # compiles, runs the self-test, builds DMG, PKG and ZIP
+```
+
+### Tests
+
+`tests/vectors.txt` holds reference QR codes created from the original, field-tested script
+(`tests/make-vectors.py`). Both apps must reproduce every module exactly (`--selftest`); CI runs it
+on every build.
+
+## Release
+
+1. Raise the version in `QRiFi.cs` (`AssemblyFileVersion`) and `mac/build-mac.sh` (`VERSION`).
+2. Add a section `## <version> – <date>` to `CHANGELOG.md`.
+3. `git tag v1.0.1 && git push origin v1.0.1`
+
+GitHub Actions builds everything and creates a **draft** release with checksums. Publish it on the
+Releases page.
+
+---
+
+Copyright © 2026 René Leitner
