@@ -1,0 +1,19 @@
+# QRiFi – Dependabot: prüft jede Woche die GitHub Actions (die einzigen Abhängigkeiten).
+# Minor-/Patch-Updates kommen gesammelt in einem PR und werden nach grünen Builds
+# automatisch gemergt (dependabot-automerge.yml). Major-Updates bleiben zur Prüfung offen.
+
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Vienna
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch

@@ -1,0 +1,123 @@
+# QRiFi – wöchentliches Sicherheits-Audit.
+# Copyright © 2026 René Leitner
+#
+# 1. zizmor prüft alle Workflows (Injection, zu weite Rechte, ungepinnte Actions, Cache-Poisoning …).
+# 2. Dependabot-Sicherheitswarnungen des Repositorys werden abgefragt.
+# Funde landen in einem Issue mit Label "security-audit" (wird bei weiteren Funden kommentiert).
+#
+# Start: jeden Montag 05:30 UTC, oder manuell unter Actions → "Security audit" → "Run workflow".
+
+name: Security audit
+
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      security-events: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare output directory
+        run: mkdir -p "$RUNNER_TEMP/audit-out"
+
+      # Feste Version; Updates kommen bewusst per Hand (Werkzeug prüft die Lieferkette)
+      - name: zizmor (workflow security)
+        id: zizmor
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet zizmor==1.33.1
+          "$RUNNER_TEMP/venv/bin/zizmor" --offline --no-progress --min-severity medium .github/workflows 2>&1 \
+            | tee "$RUNNER_TEMP/audit-out/zizmor.txt"
+
+      - name: Open Dependabot alerts
+        id: dependabot
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_ALERTS_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/audit-out/dependabot.txt"
+          if ! gh api "repos/$GH_REPO/dependabot/alerts?state=open&per_page=100" \
+               --jq '.[] | "\(.security_advisory.severity)\t\(.dependency.package.name)\t\(.security_advisory.summary)\t\(.html_url)"' > "$out" 2>&1; then
+            # Das Standard-Token darf Dependabot-Warnungen nicht immer lesen: dann nur Hinweis, kein Fehler
+            echo "Dependabot alerts could not be read (optional secret DEPENDABOT_ALERTS_TOKEN)." | tee "$out"
+            exit 0
+          fi
+          cat "$out"
+          if [ -s "$out" ]; then exit 1; fi
+
+      # Ausgaben sind fremder Text: nur über Dateien (--body-file), nie über ${{ }} in Skripten
+      - name: Open or update the security-audit issue
+        if: steps.zizmor.outcome == 'failure' || steps.dependabot.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ZIZMOR_OUTCOME: ${{ steps.zizmor.outcome }}
+          DEPENDABOT_OUTCOME: ${{ steps.dependabot.outcome }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/audit-out"
+          body="$RUNNER_TEMP/issue-body.md"
+          {
+            echo "The weekly security audit found problems."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            for entry in "zizmor (workflows):$ZIZMOR_OUTCOME:zizmor.txt" "Dependabot alerts:$DEPENDABOT_OUTCOME:dependabot.txt"; do
+              name="${entry%%:*}"
+              rest="${entry#*:}"
+              outcome="${rest%%:*}"
+              file="${rest#*:}"
+              echo "### $name: $outcome"
+              if [ "$outcome" = "failure" ]; then
+                tail -c 12000 "$out/$file" | sed 's/\x1b\[[0-9;]*m//g' > "$out/clean.txt"
+                # Zaun länger als die längste Backtick-Folge im Text, damit er nicht ausbrechen kann
+                longest="$({ grep -o '`*' "$out/clean.txt" || true; } | awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }')"
+                width=$((longest + 1))
+                if [ "$width" -lt 3 ]; then width=3; fi
+                fence="$(printf '`%.0s' $(seq 1 "$width"))"
+                echo
+                echo "${fence}text"
+                cat "$out/clean.txt"
+                echo
+                echo "$fence"
+              fi
+              echo
+            done
+            echo "The issue stays open until a person closes it."
+          } > "$body"
+          gh label create security-audit --force --color B60205 --description "Findings of the weekly security audit"
+          number="$(gh issue list --label security-audit --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$body"
+          else
+            gh issue create --label security-audit --title "Weekly security audit found problems" --body-file "$body"
+          fi
+
+      - name: Fail the job when an audit failed
+        if: steps.zizmor.outcome == 'failure' || steps.dependabot.outcome == 'failure'
+        run: |
+          echo "At least one audit failed, see the steps above and the security-audit issue." >&2
+          exit 1
