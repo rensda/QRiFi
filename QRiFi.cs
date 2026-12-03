@@ -457,13 +457,16 @@ namespace QRiFi
             new Language("en", "English", new Dictionary<string, string>
             {
                 {"Title", "QRiFi – WiFi QR Code"},
-                {"Ssid", "Network name (SSID)"},
+                {"Ssid", "Network name"},
                 {"Security", "Security"},
                 {"Wpa", "WPA / WPA2 / WPA3 (default)"},
                 {"Open", "None (open network)"},
                 {"Password", "Password"},
                 {"Show", "Show password"},
                 {"Hidden", "Hidden network"},
+                {"Heading", "WiFi guest card"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Open network"},
                 {"CardPw", "Show password on card"},
                 {"CardHint", "Point your phone camera here to join"},
                 {"CardTitle", "Your WiFi"},
@@ -489,13 +492,16 @@ namespace QRiFi
             new Language("de", "Deutsch", new Dictionary<string, string>
             {
                 {"Title", "QRiFi – WLAN-QR-Code"},
-                {"Ssid", "WLAN-Name (SSID)"},
+                {"Ssid", "WLAN-Name"},
                 {"Security", "Verschlüsselung"},
                 {"Wpa", "WPA / WPA2 / WPA3 (Standard)"},
                 {"Open", "Keine (offenes WLAN)"},
                 {"Password", "Passwort"},
                 {"Show", "Passwort anzeigen"},
                 {"Hidden", "Verstecktes WLAN"},
+                {"Heading", "WLAN-Gäste-Karte"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Offenes WLAN"},
                 {"CardPw", "Passwort auf der Karte zeigen"},
                 {"CardHint", "Zum Verbinden die Handykamera auf den Code richten"},
                 {"CardTitle", "Ihr WLAN"},
@@ -557,20 +563,21 @@ namespace QRiFi
         public static readonly Palette Light = new Palette
         {
             Dark = false,
-            Back = SystemColors.Control, Input = Color.White, Text = SystemColors.ControlText, SubText = Color.Gray,
-            Button = SystemColors.Control, ButtonBorder = Color.FromArgb(173, 173, 173),
-            Accent = Color.FromArgb(79, 70, 229), Ok = Color.SeaGreen, Warn = Color.DarkOrange, Error = Color.Firebrick,
-            Dim = Color.DimGray, Frame = Color.FromArgb(200, 200, 200), Stage = Color.FromArgb(229, 229, 234),
+            Back = Color.FromArgb(249, 249, 251), Input = Color.White, Text = Color.FromArgb(26, 26, 30),
+            SubText = Color.FromArgb(96, 96, 104), Button = Color.White, ButtonBorder = Color.FromArgb(222, 222, 228),
+            Accent = Color.FromArgb(79, 70, 229), Ok = Color.FromArgb(16, 124, 16), Warn = Color.FromArgb(196, 98, 0),
+            Error = Color.FromArgb(196, 43, 28), Dim = Color.FromArgb(96, 96, 104), Frame = Color.FromArgb(222, 222, 228),
+            Stage = Color.FromArgb(236, 236, 241),
         };
 
         public static readonly Palette DarkTheme = new Palette
         {
             Dark = true,
-            Back = Color.FromArgb(32, 32, 36), Input = Color.FromArgb(45, 45, 50), Text = Color.FromArgb(235, 235, 240),
-            SubText = Color.FromArgb(150, 150, 160), Button = Color.FromArgb(52, 52, 58), ButtonBorder = Color.FromArgb(85, 85, 95),
-            Accent = Color.FromArgb(99, 90, 245), Ok = Color.FromArgb(105, 219, 124), Warn = Color.FromArgb(255, 169, 77),
-            Error = Color.FromArgb(255, 107, 107), Dim = Color.FromArgb(170, 170, 180), Frame = Color.FromArgb(70, 70, 78),
-            Stage = Color.FromArgb(20, 20, 23),
+            Back = Color.FromArgb(32, 32, 34), Input = Color.FromArgb(45, 45, 48), Text = Color.FromArgb(245, 245, 247),
+            SubText = Color.FromArgb(160, 160, 168), Button = Color.FromArgb(45, 45, 48), ButtonBorder = Color.FromArgb(64, 64, 70),
+            Accent = Color.FromArgb(110, 102, 255), Ok = Color.FromArgb(108, 203, 95), Warn = Color.FromArgb(252, 185, 0),
+            Error = Color.FromArgb(255, 153, 164), Dim = Color.FromArgb(160, 160, 168), Frame = Color.FromArgb(64, 64, 70),
+            Stage = Color.FromArgb(22, 22, 24),
         };
     }
 
@@ -817,7 +824,7 @@ namespace QRiFi
     class CardView : Control
     {
         public GuestCard Card;
-        public Color Stage = Color.FromArgb(242, 242, 247);
+        public Color Stage = Color.FromArgb(242, 242, 247), Edge = Color.Silver;
 
         public CardView()
         {
@@ -829,6 +836,7 @@ namespace QRiFi
         {
             var g = e.Graphics;
             g.Clear(Stage);
+            using (var pen = new Pen(Edge)) g.DrawLine(pen, 0, 0, 0, Height);
             if (Card == null) return;
             const int margin = 36;
             float s = Math.Min((Width - 2f * margin) / GuestCard.W, (Height - 2f * margin) / Card.H);
@@ -844,13 +852,306 @@ namespace QRiFi
         }
     }
 
+    // --- Eigene Bedienelemente im Windows-11-Stil (abgerundet, ohne 3D-Rahmen) ------------
+    static class Ui
+    {
+        static string family;
+
+        // Windows 11 bringt "Segoe UI Variable" mit, Windows 10 nur "Segoe UI"
+        public static Font Font(float size, FontStyle style = FontStyle.Regular)
+        {
+            if (family == null)
+                using (var f = new Font("Segoe UI Variable Text", 10f))
+                    family = f.Name == "Segoe UI Variable Text" ? f.Name : "Segoe UI";
+            return new Font(family, size, style);
+        }
+
+        public static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF r, float radius)
+        {
+            return new GraphicsPathEx(r.X, r.Y, r.Width, r.Height, radius).Path;
+        }
+
+        public static Color Mix(Color a, Color b, float t)
+        {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+    }
+
+    abstract class FluentControl : Control
+    {
+        protected Palette Pal = Palette.Light;
+        protected bool Hover, Pressed;
+
+        protected FluentControl()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                     ControlStyles.UserPaint | ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            TabStop = true;
+            Cursor = Cursors.Hand;
+        }
+
+        public void SetPalette(Palette p) { Pal = p; Invalidate(); }
+
+        protected override void OnMouseEnter(EventArgs e) { Hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { Hover = Pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { Pressed = true; Focus(); Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { Pressed = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnTextChanged(EventArgs e) { AccessibleName = Text; Invalidate(); base.OnTextChanged(e); }
+
+        protected Graphics Begin(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Pal.Back);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            return g;
+        }
+
+        // Tastatur-Fokus: Ring in der Akzentfarbe (nur wenn per Tastatur bedient)
+        protected void FocusRing(Graphics g, RectangleF r, float radius)
+        {
+            if (!Focused || !ShowFocusCues) return;
+            using (var p = Ui.Round(r, radius))
+            using (var pen = new Pen(Pal.Text, 2f))
+                g.DrawPath(pen, p);
+        }
+    }
+
+    // Schaltfläche: Akzent (gefüllt) oder normal (mit Rahmen)
+    class FluentButton : FluentControl
+    {
+        public bool Accent;
+
+        public FluentButton() { AccessibleRole = AccessibleRole.PushButton; }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) { OnClick(EventArgs.Empty); e.Handled = true; }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Begin(e);
+            var r = new RectangleF(1, 1, Width - 2, Height - 2);
+            Color fill, text, border;
+            if (Accent)
+            {
+                fill = !Enabled ? Ui.Mix(Pal.Accent, Pal.Back, 0.55f)
+                     : Pressed ? Ui.Mix(Pal.Accent, Color.Black, 0.15f)
+                     : Hover ? Ui.Mix(Pal.Accent, Color.White, 0.12f) : Pal.Accent;
+                text = Enabled ? Color.White : Ui.Mix(Color.White, Pal.Back, 0.3f);
+                border = fill;
+            }
+            else
+            {
+                fill = Pressed ? Ui.Mix(Pal.Input, Pal.Text, 0.08f) : Hover && Enabled ? Ui.Mix(Pal.Input, Pal.Text, 0.04f) : Pal.Input;
+                text = Enabled ? Pal.Text : Pal.SubText;
+                border = Pal.Frame;
+            }
+            using (var p = Ui.Round(r, 6))
+            {
+                using (var b = new SolidBrush(fill)) g.FillPath(b, p);
+                using (var pen = new Pen(border)) g.DrawPath(pen, p);
+            }
+            TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), text, fill,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            FocusRing(g, new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), 7);
+        }
+    }
+
+    // Ein/Aus-Schalter mit Beschriftung (statt Kontrollkästchen)
+    class ToggleSwitch : FluentControl
+    {
+        bool on;
+        public event EventHandler CheckedChanged;
+
+        public ToggleSwitch() { AccessibleRole = AccessibleRole.CheckButton; }
+
+        public bool Checked
+        {
+            get { return on; }
+            set
+            {
+                if (on == value) return;
+                on = value;
+                AccessibleDescription = on ? "On" : "Off";
+                Invalidate();
+                if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
+            }
+        }
+
+        protected override void OnClick(EventArgs e) { if (Enabled) Checked = !Checked; base.OnClick(e); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space) { Checked = !Checked; e.Handled = true; }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Begin(e);
+            const float tw = 40, th = 20;
+            float ty = (Height - th) / 2f;
+            var track = new RectangleF(1, ty, tw, th);
+            Color fill = !Enabled ? Ui.Mix(on ? Pal.Accent : Pal.Input, Pal.Back, 0.5f) : on ? Pal.Accent : Pal.Input;
+            using (var p = Ui.Round(track, th / 2))
+            {
+                using (var b = new SolidBrush(fill)) g.FillPath(b, p);
+                if (!on) using (var pen = new Pen(Enabled ? Pal.SubText : Pal.Frame)) g.DrawPath(pen, p);
+            }
+            float k = Hover && Enabled ? 14 : 12;
+            float kx = on ? track.Right - 4 - k : track.X + 4, ky = ty + (th - k) / 2f;
+            if (Hover && Enabled && !on) kx = track.X + 3;
+            if (Hover && Enabled && on) kx = track.Right - 3 - k;
+            Color knob = on ? Color.White : (Enabled ? Pal.SubText : Pal.Frame);
+            using (var b = new SolidBrush(knob)) g.FillEllipse(b, kx, ky, k, k);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle((int)tw + 12, 0, Width - (int)tw - 12, Height),
+                Enabled ? Pal.Text : Pal.SubText, Pal.Back, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            FocusRing(g, new RectangleF(0.5f, ty - 2.5f, tw + 1, th + 5), th / 2 + 2);
+        }
+    }
+
+    // Auswahl aus wenigen Möglichkeiten nebeneinander (statt Klappliste)
+    class Segmented : FluentControl
+    {
+        string[] items = new string[0];
+        int index = -1;
+        int hoverIndex = -1;
+        public event EventHandler SelectedIndexChanged;
+
+        public Segmented() { AccessibleRole = AccessibleRole.PageTabList; }
+
+        public string[] Items
+        {
+            get { return items; }
+            set { items = value ?? new string[0]; Invalidate(); }
+        }
+
+        public int SelectedIndex
+        {
+            get { return index; }
+            set
+            {
+                if (index == value) return;
+                index = value;
+                AccessibleDescription = index >= 0 && index < items.Length ? items[index] : "";
+                Invalidate();
+                if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
+            }
+        }
+
+        int At(int x) { return items.Length == 0 ? -1 : Math.Max(0, Math.Min(items.Length - 1, x * items.Length / Math.Max(1, Width))); }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int h = At(e.X);
+            if (h != hoverIndex) { hoverIndex = h; Invalidate(); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { hoverIndex = -1; base.OnMouseLeave(e); }
+
+        protected override void OnMouseClick(MouseEventArgs e) { if (Enabled) SelectedIndex = At(e.X); base.OnMouseClick(e); }
+
+        protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Left && index > 0) SelectedIndex = index - 1;
+            else if (e.KeyCode == Keys.Right && index < items.Length - 1) SelectedIndex = index + 1;
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Begin(e);
+            var r = new RectangleF(1, 1, Width - 2, Height - 2);
+            using (var p = Ui.Round(r, 7))
+            {
+                using (var b = new SolidBrush(Ui.Mix(Pal.Input, Pal.Text, Pal.Dark ? 0.0f : 0.035f))) g.FillPath(b, p);
+                using (var pen = new Pen(Pal.Frame)) g.DrawPath(pen, p);
+            }
+            float w = r.Width / Math.Max(1, items.Length);
+            for (int i = 0; i < items.Length; i++)
+            {
+                var seg = new RectangleF(r.X + i * w + 3, r.Y + 3, w - 6, r.Height - 6);
+                bool sel = i == index;
+                if (sel || (i == hoverIndex && Enabled))
+                    using (var p = Ui.Round(seg, 5))
+                    using (var b = new SolidBrush(sel ? Pal.Accent : Ui.Mix(Pal.Input, Pal.Text, 0.07f)))
+                        g.FillPath(b, p);
+                Color fg = sel ? Color.White : Enabled ? Pal.Text : Pal.SubText;
+                TextRenderer.DrawText(g, items[i], Font, Rectangle.Round(seg), fg, Color.Transparent,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
+            FocusRing(g, new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), 8);
+        }
+    }
+
+    // Eingabefeld mit abgerundetem Rahmen und Akzent-Linie unten bei Fokus (wie Windows 11)
+    class InputBox : Panel
+    {
+        public readonly TextBox Box = new TextBox { BorderStyle = BorderStyle.None };
+        Palette pal = Palette.Light;
+
+        public InputBox()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                     ControlStyles.UserPaint, true);
+            Padding = new Padding(11, 8, 11, 6);
+            Controls.Add(Box);
+            Box.Dock = DockStyle.Fill;
+            Box.GotFocus += delegate { Invalidate(); };
+            Box.LostFocus += delegate { Invalidate(); };
+            Cursor = Cursors.IBeam;
+            Click += delegate { Box.Focus(); };
+        }
+
+        public void SetPalette(Palette p)
+        {
+            pal = p;
+            Box.BackColor = p.Input;
+            Box.ForeColor = p.Text;
+            Invalidate();
+        }
+
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(pal.Back);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
+            Color fill = Enabled ? pal.Input : Ui.Mix(pal.Input, pal.Back, 0.6f);
+            Box.BackColor = fill;
+            using (var p = Ui.Round(r, 5))
+            {
+                using (var b = new SolidBrush(fill)) g.FillPath(b, p);
+                using (var pen = new Pen(pal.Frame)) g.DrawPath(pen, p);
+            }
+            bool focus = Box.Focused;
+            using (var pen = new Pen(focus ? pal.Accent : pal.SubText, focus ? 2f : 1f))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+                float y = Height - (focus ? 1.5f : 1f);
+                g.DrawLine(pen, 4, y, Width - 5, y);
+            }
+        }
+    }
+
     class MainForm : Form
     {
-        Label lblSsid, lblSec, lblPw, lblStatus, lblCopy;
+        Label lblHead, lblSsid, lblSec, lblPw, lblStatus, lblCopy;
+        InputBox inSsid, inPw;
         TextBox txtSsid, txtPw;
-        ComboBox cmbSec, cmbLanguage, cmbTheme;
-        CheckBox chkShow, chkHidden, chkCard;
-        Button btnSave, btnCopy, btnPrint;
+        Segmented segSec, segLanguage, segTheme;
+        ToggleSwitch chkShow, chkHidden, chkCard;
+        FluentButton btnSave, btnCopy, btnPrint;
         CardView view;
         Timer debounce;
         QrCode qr;
@@ -888,8 +1189,8 @@ namespace QRiFi
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            Font = new Font("Segoe UI", 9.5f);
-            ClientSize = new Size(940, 640);
+            Font = Ui.Font(10f);
+            ClientSize = new Size(960, 660);
             try
             {
                 using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("QRiFi.ico"))
@@ -898,61 +1199,66 @@ namespace QRiFi
             catch { }
 
             // Links die Eingaben, rechts die Gäste-Karte als Vorschau
-            const int X = 20, W = 300;
-            lblSsid = AddLabel(X, 20);
-            txtSsid = new TextBox { Location = new Point(X, 42), Width = W, MaxLength = 200 };
-            lblSec = AddLabel(X, 82);
-            cmbSec = new ComboBox { Location = new Point(X, 104), Width = W, DropDownStyle = ComboBoxStyle.DropDownList };
-            lblPw = AddLabel(X, 144);
-            txtPw = new TextBox { Location = new Point(X, 166), Width = W, UseSystemPasswordChar = true, MaxLength = 200 };
-            chkShow = new CheckBox { Location = new Point(X, 196), AutoSize = true };
-            chkHidden = new CheckBox { Location = new Point(X, 222), AutoSize = true };
-            chkCard = new CheckBox { Location = new Point(X, 248), AutoSize = true, Checked = true };
-            btnSave = new Button
-            {
-                Location = new Point(X, 294), Size = new Size(W, 40), Enabled = false, FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
-            };
-            btnSave.FlatAppearance.BorderSize = 0;
-            btnCopy = new Button { Location = new Point(X, 342), Size = new Size(146, 36), Enabled = false };
-            btnPrint = new Button { Location = new Point(X + W - 146, 342), Size = new Size(146, 36), Enabled = false };
-            lblStatus = new Label { Location = new Point(X, 392), Size = new Size(W, 90) };
-            view = new CardView { Location = new Point(340, 0), Size = new Size(600, 640) };
-            Controls.AddRange(new Control[] { txtSsid, cmbSec, txtPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint, lblStatus, view });
+            const int X = 28, W = 304;
+            lblHead = new Label { Location = new Point(X - 2, 22), AutoSize = true, Font = Ui.Font(15f, FontStyle.Bold) };
+            lblSsid = AddLabel(X, 74);
+            inSsid = new InputBox { Location = new Point(X, 96), Size = new Size(W, 36) };
+            lblSec = AddLabel(X, 146);
+            segSec = new Segmented { Location = new Point(X, 168), Size = new Size(W, 36) };
+            lblPw = AddLabel(X, 218);
+            inPw = new InputBox { Location = new Point(X, 240), Size = new Size(W, 36) };
+            txtSsid = inSsid.Box;
+            txtPw = inPw.Box;
+            txtSsid.MaxLength = txtPw.MaxLength = 200;
+            txtPw.UseSystemPasswordChar = true;
+            chkShow = new ToggleSwitch { Location = new Point(X, 288), Size = new Size(W, 30) };
+            chkHidden = new ToggleSwitch { Location = new Point(X, 322), Size = new Size(W, 30) };
+            chkCard = new ToggleSwitch { Location = new Point(X, 356), Size = new Size(W, 30), Checked = true };
+            btnSave = new FluentButton { Accent = true, Location = new Point(X, 408), Size = new Size(W, 42), Enabled = false,
+                                         Font = Ui.Font(10.5f, FontStyle.Bold) };
+            btnCopy = new FluentButton { Location = new Point(X, 458), Size = new Size(148, 38), Enabled = false };
+            btnPrint = new FluentButton { Location = new Point(X + W - 148, 458), Size = new Size(148, 38), Enabled = false };
+            lblStatus = new Label { Location = new Point(X - 2, 508), Size = new Size(W + 4, 56), Font = Ui.Font(9f) };
+            view = new CardView { Location = new Point(360, 0), Size = new Size(600, 660) };
 
-            cmbLanguage = new ComboBox { Location = new Point(X, 570), Width = 146, DropDownStyle = ComboBoxStyle.DropDownList };
-            foreach (var l in Strings.All) cmbLanguage.Items.Add(l);
-            cmbLanguage.SelectedIndexChanged += delegate
-            {
-                var l = cmbLanguage.SelectedItem as Language;
-                if (loading || l == null || l == Strings.Current) return;
-                Strings.Current = l;
-                ApplyLanguage();
-                SaveSettings();
-            };
-            cmbTheme = new ComboBox { Location = new Point(X + W - 146, 570), Width = 146, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbTheme.SelectedIndexChanged += delegate
-            {
-                if (loading || cmbTheme.SelectedIndex < 0) return;
-                themeMode = ThemeCodes[cmbTheme.SelectedIndex];
-                ApplyTheme();
-                SaveSettings();
-            };
+            segLanguage = new Segmented { Location = new Point(X, 580), Size = new Size(124, 32), Font = Ui.Font(9f) };
+            segLanguage.Items = Strings.All.ConvertAll(l => l.Code.ToUpperInvariant()).ToArray();
+            segTheme = new Segmented { Location = new Point(X + W - 172, 580), Size = new Size(172, 32), Font = Ui.Font(9f) };
             var ver = typeof(MainForm).Assembly.GetName().Version;
             lblCopy = new Label
             {
                 Text = string.Format("QRiFi {0}.{1}.{2}  ·  © 2026 René Leitner", ver.Major, ver.Minor, ver.Build),
-                Location = new Point(X, 606), Size = new Size(W, 20),
-                Font = new Font("Segoe UI", 8f)
+                Location = new Point(X - 2, 624), Size = new Size(W + 4, 20), Font = Ui.Font(8.5f)
             };
-            Controls.AddRange(new Control[] { cmbLanguage, cmbTheme, lblCopy });
+            Controls.AddRange(new Control[] { lblHead, inSsid, segSec, inPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint,
+                                              lblStatus, segLanguage, segTheme, lblCopy, view });
+            int tab = 0;
+            foreach (Control c in new Control[] { inSsid, segSec, inPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint, segLanguage, segTheme })
+                c.TabIndex = tab++;
+
+            segLanguage.SelectedIndexChanged += delegate
+            {
+                if (loading || segLanguage.SelectedIndex < 0) return;
+                var l = Strings.All[segLanguage.SelectedIndex];
+                if (l == Strings.Current) return;
+                Strings.Current = l;
+                ApplyLanguage();
+                SaveSettings();
+            };
+            segTheme.SelectedIndexChanged += delegate
+            {
+                if (loading || segTheme.SelectedIndex < 0) return;
+                themeMode = ThemeCodes[segTheme.SelectedIndex];
+                ApplyTheme();
+                SaveSettings();
+            };
 
             debounce = new Timer { Interval = 250 };
             debounce.Tick += delegate { UpdateQr(); };
             EventHandler restart = delegate { debounce.Stop(); debounce.Start(); };
             txtSsid.TextChanged += restart;
             txtPw.TextChanged += restart;
-            cmbSec.SelectedIndexChanged += delegate { if (!loading) UpdateQr(); };
+            segSec.SelectedIndexChanged += delegate { if (!loading) UpdateQr(); };
             chkHidden.CheckedChanged += delegate { UpdateQr(); };
             chkCard.CheckedChanged += delegate
             {
@@ -978,7 +1284,7 @@ namespace QRiFi
             Strings.Current = Strings.Default();
             LoadSettings();
             loading = true;
-            cmbLanguage.SelectedItem = Strings.Current;
+            segLanguage.SelectedIndex = Strings.All.IndexOf(Strings.Current);
             chkCard.Checked = cardPassword;
             loading = false;
             ApplyLanguage();
@@ -987,7 +1293,7 @@ namespace QRiFi
 
         Label AddLabel(int x, int y)
         {
-            var l = new Label { Location = new Point(x - 2, y), AutoSize = true };
+            var l = new Label { Location = new Point(x - 2, y), AutoSize = true, Font = Ui.Font(9f, FontStyle.Bold) };
             Controls.Add(l);
             return l;
         }
@@ -1005,6 +1311,7 @@ namespace QRiFi
             bool wasLoading = loading;
             loading = true;
             Text = T("Title");
+            lblHead.Text = T("Heading");
             lblSsid.Text = T("Ssid");
             lblSec.Text = T("Security");
             lblPw.Text = T("Password");
@@ -1014,16 +1321,13 @@ namespace QRiFi
             btnSave.Text = T("Save");
             btnCopy.Text = T("Copy");
             btnPrint.Text = T("Print");
-            int sec = Math.Max(0, cmbSec.SelectedIndex);
-            cmbSec.Items.Clear();
-            cmbSec.Items.Add(T("Wpa"));
-            cmbSec.Items.Add(T("Open"));
-            cmbSec.SelectedIndex = sec;
-            cmbTheme.Items.Clear();
+            int sec = Math.Max(0, segSec.SelectedIndex);
+            segSec.Items = new[] { T("SegWpa"), T("SegOpen") };
+            segSec.SelectedIndex = sec;
             string[] names;
             if (!Strings.ThemeNames.TryGetValue(Strings.Current.Code, out names)) names = Strings.ThemeNames["en"];
-            cmbTheme.Items.AddRange(names);
-            cmbTheme.SelectedIndex = Math.Max(0, Array.IndexOf(ThemeCodes, themeMode));
+            segTheme.Items = names;
+            segTheme.SelectedIndex = Math.Max(0, Array.IndexOf(ThemeCodes, themeMode));
             loading = wasLoading;
             UpdateQr();
         }
@@ -1059,48 +1363,15 @@ namespace QRiFi
             ForeColor = pal.Text;
             foreach (Control c in Controls)
             {
-                if (c is TextBox)
-                {
-                    c.BackColor = pal.Input;
-                    c.ForeColor = pal.Text;
-                    ((TextBox)c).BorderStyle = dark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
-                }
-                else if (c is ComboBox)
-                {
-                    NativeMethods.SetWindowTheme(c.Handle, dark ? "DarkMode_CFD" : null, null);
-                    c.BackColor = dark ? pal.Input : SystemColors.Window;
-                    c.ForeColor = pal.Text;
-                }
-                else if (c is CheckBox)
-                {
-                    c.BackColor = pal.Back;
-                    c.ForeColor = pal.Text;
-                    NativeMethods.SetWindowTheme(c.Handle, dark ? "DarkMode_Explorer" : null, null);
-                }
-                else if (c == btnCopy || c == btnPrint)
-                {
-                    var b = (Button)c;
-                    if (dark)
-                    {
-                        b.FlatStyle = FlatStyle.Flat;
-                        b.BackColor = pal.Button;
-                        b.ForeColor = pal.Text;
-                        b.FlatAppearance.BorderColor = pal.ButtonBorder;
-                        b.FlatAppearance.BorderSize = 1;
-                    }
-                    else
-                    {
-                        b.FlatStyle = FlatStyle.Standard;
-                        b.BackColor = SystemColors.Control;
-                        b.ForeColor = SystemColors.ControlText;
-                        b.UseVisualStyleBackColor = true;
-                    }
-                }
+                var f = c as FluentControl;
+                if (f != null) f.SetPalette(pal);
+                var i = c as InputBox;
+                if (i != null) i.SetPalette(pal);
+                if (c is Label) { c.BackColor = pal.Back; c.ForeColor = pal.SubText; }
             }
-            btnSave.BackColor = pal.Accent;
-            btnSave.ForeColor = Color.White;
-            lblCopy.ForeColor = pal.SubText;
+            lblHead.ForeColor = pal.Text;
             view.Stage = pal.Stage;
+            view.Edge = pal.Frame;
             ResumeLayout(true);
             SetDarkTitleBar(dark);
             UpdateQr();
@@ -1111,13 +1382,13 @@ namespace QRiFi
         void UpdateQr()
         {
             debounce.Stop();
-            bool open = cmbSec.SelectedIndex == 1;
-            txtPw.Enabled = !open;
+            bool open = segSec.SelectedIndex == 1;
+            inPw.Enabled = !open;
             chkShow.Enabled = !open;
             chkCard.Enabled = !open;
             qr = null;
-            if (txtSsid.Text.Length == 0) SetStatus(T("NeedSsid"), pal.Dim);
-            else if (!open && txtPw.Text.Length == 0) SetStatus(T("NeedPw"), pal.Dim);
+            if (txtSsid.Text.Length == 0) SetStatus(T("NeedSsid"), pal.SubText);
+            else if (!open && txtPw.Text.Length == 0) SetStatus(T("NeedPw"), pal.SubText);
             else
             {
                 try

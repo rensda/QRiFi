@@ -9,7 +9,8 @@ New look: QRiFi now makes a printable guest card.
 - New switch "Show password on card" (on by default, remembered).
 - Save as card (PNG or SVG) or as QR code only, like before.
 - Copy now copies the whole card. New: Print (the card is printed 12 cm wide).
-- Windows: new window layout in Windows style. macOS: form in the sidebar, Copy, Print and Save in
+- Windows: new Windows 11 look with rounded fields, on/off switches, a two-part selector for the
+  security type and rounded buttons, in light and dark mode. macOS: form in the sidebar, Copy, Print and Save in
   the toolbar, language and appearance in QRiFi → Settings… (⌘,).
 
 ## 1.0.0 – 2026-12-02
