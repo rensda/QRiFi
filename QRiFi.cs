@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Drawing.Printing;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -16,8 +17,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("QRiFi")]
 [assembly: System.Reflection.AssemblyCompany("René Leitner")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright © 2026 René Leitner")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
 
 namespace QRiFi
 {
@@ -463,8 +464,13 @@ namespace QRiFi
                 {"Password", "Password"},
                 {"Show", "Show password"},
                 {"Hidden", "Hidden network"},
+                {"CardPw", "Show password on card"},
+                {"CardHint", "Point your phone camera here to join"},
+                {"CardTitle", "Your WiFi"},
                 {"Save", "Save …"},
-                {"Copy", "Copy to clipboard"},
+                {"Copy", "Copy"},
+                {"Print", "Print …"},
+                {"PrintFailed", "Printing failed: "},
                 {"NeedSsid", "Please enter the network name."},
                 {"NeedPw", "Please enter the WiFi password."},
                 {"ShortPw", "Note: WPA passwords have at least 8 characters. Please check."},
@@ -475,8 +481,8 @@ namespace QRiFi
                 {"SaveFailed", "Saving failed: "},
                 {"Copied", "✔ Image copied (paste it e.g. into Word with Ctrl+V)."},
                 {"CopyFailed", "Copy failed: "},
-                {"SaveTitle", "Save QR code"},
-                {"SaveFilter", "PNG image (*.png)|*.png|SVG graphic (*.svg)|*.svg"},
+                {"SaveTitle", "Save guest card"},
+                {"SaveFilter", "Card – PNG image (*.png)|*.png|Card – SVG graphic (*.svg)|*.svg|QR code only – PNG image (*.png)|*.png|QR code only – SVG graphic (*.svg)|*.svg"},
                 {"Overwrite", "{0} already exists.\nDo you want to replace it?"},
                 {"Error", "Error: "},
             }),
@@ -490,8 +496,13 @@ namespace QRiFi
                 {"Password", "Passwort"},
                 {"Show", "Passwort anzeigen"},
                 {"Hidden", "Verstecktes WLAN"},
+                {"CardPw", "Passwort auf der Karte zeigen"},
+                {"CardHint", "Zum Verbinden die Handykamera auf den Code richten"},
+                {"CardTitle", "Ihr WLAN"},
                 {"Save", "Speichern …"},
-                {"Copy", "In die Zwischenablage kopieren"},
+                {"Copy", "Kopieren"},
+                {"Print", "Drucken …"},
+                {"PrintFailed", "Drucken fehlgeschlagen: "},
                 {"NeedSsid", "Bitte den WLAN-Namen eingeben."},
                 {"NeedPw", "Bitte das WLAN-Passwort eingeben."},
                 {"ShortPw", "Hinweis: WPA-Passwörter haben mindestens 8 Zeichen. Bitte prüfen."},
@@ -502,8 +513,8 @@ namespace QRiFi
                 {"SaveFailed", "Speichern fehlgeschlagen: "},
                 {"Copied", "✔ Bild kopiert (z. B. in Word mit Strg+V einfügen)."},
                 {"CopyFailed", "Kopieren fehlgeschlagen: "},
-                {"SaveTitle", "QR-Code speichern"},
-                {"SaveFilter", "PNG-Bild (*.png)|*.png|SVG-Grafik (*.svg)|*.svg"},
+                {"SaveTitle", "Gäste-Karte speichern"},
+                {"SaveFilter", "Karte – PNG-Bild (*.png)|*.png|Karte – SVG-Grafik (*.svg)|*.svg|Nur QR-Code – PNG-Bild (*.png)|*.png|Nur QR-Code – SVG-Grafik (*.svg)|*.svg"},
                 {"Overwrite", "{0} ist bereits vorhanden.\nMöchten Sie die Datei ersetzen?"},
                 {"Error", "Fehler: "},
             }),
@@ -541,7 +552,7 @@ namespace QRiFi
     class Palette
     {
         public bool Dark;
-        public Color Back, Input, Text, SubText, Button, ButtonBorder, Accent, Ok, Warn, Error, Dim, Frame;
+        public Color Back, Input, Text, SubText, Button, ButtonBorder, Accent, Ok, Warn, Error, Dim, Frame, Stage;
 
         public static readonly Palette Light = new Palette
         {
@@ -549,7 +560,7 @@ namespace QRiFi
             Back = SystemColors.Control, Input = Color.White, Text = SystemColors.ControlText, SubText = Color.Gray,
             Button = SystemColors.Control, ButtonBorder = Color.FromArgb(173, 173, 173),
             Accent = Color.FromArgb(79, 70, 229), Ok = Color.SeaGreen, Warn = Color.DarkOrange, Error = Color.Firebrick,
-            Dim = Color.DimGray, Frame = Color.FromArgb(200, 200, 200),
+            Dim = Color.DimGray, Frame = Color.FromArgb(200, 200, 200), Stage = Color.FromArgb(229, 229, 234),
         };
 
         public static readonly Palette DarkTheme = new Palette
@@ -559,6 +570,7 @@ namespace QRiFi
             SubText = Color.FromArgb(150, 150, 160), Button = Color.FromArgb(52, 52, 58), ButtonBorder = Color.FromArgb(85, 85, 95),
             Accent = Color.FromArgb(99, 90, 245), Ok = Color.FromArgb(105, 219, 124), Warn = Color.FromArgb(255, 169, 77),
             Error = Color.FromArgb(255, 107, 107), Dim = Color.FromArgb(170, 170, 180), Frame = Color.FromArgb(70, 70, 78),
+            Stage = Color.FromArgb(20, 20, 23),
         };
     }
 
@@ -571,13 +583,243 @@ namespace QRiFi
         public static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
     }
 
-    // Vorschau: QR-Code immer schwarz auf weiß mit Ruhezone – auch im dunklen Design
-    class QrView : Control
+    // --- Gäste-Karte: Name, Hinweis, QR-Code und (optional) Passwort ----------------
+    // Maße in Karten-Einheiten (Breite 600). Dieselbe Aufteilung nutzt die macOS-App.
+    // Die Karte ist immer schwarz/grau auf weiß – sie wird gedruckt, auch im dunklen Design.
+    sealed class GuestCard
     {
-        public QrCode Qr;
-        public Color FrameColor = Color.Silver;
+        public const int W = 600, Pad = 44, Inner = W - 2 * Pad, Radius = 28;
+        const int TitleY = 44, TitleH = 52, HintY = 96, HintH = 30, QrY = 144, SepY = QrY + Inner + 22,
+                  LabelY = SepY + 14, LabelH = 26, PwY = LabelY + LabelH, PwH = 36;
+        const float TitleMax = 40, TitleMin = 22, HintMax = 20, HintMin = 14, LabelSize = 18, PwSize = 26;
+        const string Sans = "Segoe UI", Mono = "Consolas";
+        const string SvgSans = "'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif";
+        const string SvgMono = "Consolas, Menlo, 'DejaVu Sans Mono', monospace";
+        static readonly Color Ink = Color.FromArgb(29, 29, 31), Sub = Color.FromArgb(110, 110, 115),
+                              Border = Color.FromArgb(210, 210, 215), Dash = Color.FromArgb(199, 199, 204),
+                              Empty = Color.FromArgb(242, 242, 247);
 
-        public QrView()
+        public readonly QrCode Qr;
+        public readonly bool Placeholder;
+        readonly string title, hint, label;
+        readonly float titleSize, hintSize;
+        readonly List<string> pwLines = new List<string>();
+        public readonly int H;
+
+        // pw == null: kein Passwort auf der Karte (offenes WLAN oder ausgeschaltet)
+        public GuestCard(QrCode qr, string ssid, bool placeholder, string hintText, string pwLabel, string pw)
+        {
+            Qr = qr;
+            Placeholder = placeholder;
+            hint = hintText;
+            label = pwLabel;
+            using (var bmp = new Bitmap(1, 1))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+                titleSize = Fit(g, ssid, Sans, FontStyle.Bold, TitleMax, TitleMin, out title);
+                hintSize = Fit(g, hint, Sans, FontStyle.Regular, HintMax, HintMin, out hint);
+                if (!string.IsNullOrEmpty(pw)) Wrap(g, pw);
+            }
+            H = pwLines.Count == 0 ? QrY + Inner + Pad : PwY + pwLines.Count * PwH + 36;
+        }
+
+        static string[] Elements(string s)
+        {
+            var list = new List<string>();
+            var e = StringInfo.GetTextElementEnumerator(s);
+            while (e.MoveNext()) list.Add((string)e.Current);
+            return list.ToArray();
+        }
+
+        static float Measure(Graphics g, string s, string family, FontStyle style, float size)
+        {
+            using (var f = new Font(family, size, style, GraphicsUnit.Pixel))
+                return g.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic).Width;
+        }
+
+        // Größte Schrift, bei der der Text passt; sonst kleinste Schrift und mit "…" kürzen
+        static float Fit(Graphics g, string s, string family, FontStyle style, float max, float min, out string text)
+        {
+            text = s;
+            for (float size = max; size >= min; size -= 1)
+                if (Measure(g, s, family, style, size) <= Inner) return size;
+            var el = Elements(s);
+            for (int n = el.Length - 1; n > 0; n--)
+            {
+                text = string.Concat(el, 0, n) + "…";
+                if (Measure(g, text, family, style, min) <= Inner) return min;
+            }
+            text = "…";
+            return min;
+        }
+
+        // Passwort zeichenweise umbrechen (Passwörter haben meist keine Leerzeichen)
+        void Wrap(Graphics g, string pw)
+        {
+            string line = "";
+            foreach (string ch in Elements(pw))
+            {
+                if (line.Length > 0 && Measure(g, line + ch, Mono, FontStyle.Bold, PwSize) > Inner)
+                {
+                    pwLines.Add(line);
+                    line = "";
+                }
+                line += ch;
+            }
+            if (line.Length > 0) pwLines.Add(line);
+        }
+
+        static GraphicsPathEx RoundRect(float x, float y, float w, float h, float r)
+        {
+            return new GraphicsPathEx(x, y, w, h, r);
+        }
+
+        // Zeichnet die Karte mit linker oberer Ecke (ox, oy) im Maßstab s (Pixel je Karten-Einheit)
+        public void Draw(Graphics g, float ox, float oy, float s)
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using (var path = RoundRect(ox + s, oy + s, (W - 2) * s, (H - 2) * s, Radius * s).Path)
+            {
+                g.FillPath(Brushes.White, path);
+                using (var pen = new Pen(Border, Math.Max(1f, 2 * s))) g.DrawPath(pen, path);
+            }
+            DrawText(g, title, Sans, FontStyle.Bold, titleSize, Placeholder ? Sub : Ink, ox, oy, TitleY, TitleH, s);
+            DrawText(g, hint, Sans, FontStyle.Regular, hintSize, Sub, ox, oy, HintY, HintH, s);
+
+            // QR-Code mit ganzzahliger Modulgröße (scharfe Kanten), zentriert in der Fläche
+            float area = Inner * s, ax = ox + Pad * s, ay = oy + QrY * s;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+            if (Qr == null)
+                using (var b = new SolidBrush(Empty)) g.FillRectangle(b, ax, ay, area, area);
+            else
+            {
+                int n = Qr.Size + 8;
+                int m = Math.Max(1, (int)(area / n));
+                int qx = (int)Math.Round(ax + (area - Qr.Size * m) / 2), qy = (int)Math.Round(ay + (area - Qr.Size * m) / 2);
+                for (int y = 0; y < Qr.Size; y++)
+                    for (int x = 0; x < Qr.Size; x++)
+                        if (Qr.Get(x, y)) g.FillRectangle(Brushes.Black, qx + x * m, qy + y * m, m, m);
+            }
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            if (pwLines.Count == 0) return;
+            using (var pen = new Pen(Dash, Math.Max(1f, 2 * s)) { DashPattern = new[] { 3f, 3f } })
+                g.DrawLine(pen, ox + Pad * s, oy + SepY * s, ox + (W - Pad) * s, oy + SepY * s);
+            DrawText(g, label, Sans, FontStyle.Regular, LabelSize, Sub, ox, oy, LabelY, LabelH, s);
+            for (int i = 0; i < pwLines.Count; i++)
+                DrawText(g, pwLines[i], Mono, FontStyle.Bold, PwSize, Ink, ox, oy, PwY + i * PwH, PwH, s);
+        }
+
+        static void DrawText(Graphics g, string text, string family, FontStyle style, float size, Color color,
+                             float ox, float oy, int y, int h, float s)
+        {
+            using (var f = new Font(family, size * s, style, GraphicsUnit.Pixel))
+            using (var b = new SolidBrush(color))
+            using (var fmt = new StringFormat(StringFormat.GenericTypographic)
+                   { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                fmt.FormatFlags |= StringFormatFlags.NoWrap;
+                g.DrawString(text, f, b, new RectangleF(ox, oy + y * s, W * s, h * s), fmt);
+            }
+        }
+
+        public Bitmap ToBitmap(float scale)
+        {
+            var bmp = new Bitmap((int)Math.Ceiling(W * scale), (int)Math.Ceiling(H * scale));
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.White);
+                Draw(g, 0, 0, scale);
+            }
+            return bmp;
+        }
+
+        // XML-sicher: Sonderzeichen maskieren, in XML verbotene Steuerzeichen weglassen
+        static string Xml(string s)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in s)
+            {
+                if (c < 0x20 && c != '\t') continue;
+                if (c == '￾' || c == '￿') continue;
+                switch (c)
+                {
+                    case '&': sb.Append("&amp;"); break;
+                    case '<': sb.Append("&lt;"); break;
+                    case '>': sb.Append("&gt;"); break;
+                    case '"': sb.Append("&quot;"); break;
+                    default: sb.Append(c); break;
+                }
+            }
+            return sb.ToString();
+        }
+
+        static string SvgText(string text, string family, int weight, float size, Color c, int y, int h)
+        {
+            return string.Format(CultureInfo.InvariantCulture,
+                "<text x=\"{0}\" y=\"{1}\" font-family=\"{2}\" font-weight=\"{3}\" font-size=\"{4}\" fill=\"#{5:X2}{6:X2}{7:X2}\" " +
+                "text-anchor=\"middle\" dominant-baseline=\"central\" xml:space=\"preserve\">{8}</text>\n",
+                W / 2, y + h / 2f, family, weight, size, c.R, c.G, c.B, Xml(text));
+        }
+
+        public string ToSvg()
+        {
+            var sb = new StringBuilder();
+            sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+            sb.AppendFormat(CultureInfo.InvariantCulture,
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {0} {1}\" width=\"100mm\" height=\"{2:0.##}mm\">\n",
+                W, H, 100.0 * H / W);
+            sb.AppendFormat("<rect x=\"1\" y=\"1\" width=\"{0}\" height=\"{1}\" rx=\"{2}\" fill=\"#fff\" stroke=\"#D2D2D7\" stroke-width=\"2\"/>\n",
+                W - 2, H - 2, Radius);
+            sb.Append(SvgText(title, SvgSans, 700, titleSize, Ink, TitleY, TitleH));
+            sb.Append(SvgText(hint, SvgSans, 400, hintSize, Sub, HintY, HintH));
+            if (Qr != null)
+            {
+                int n = Qr.Size + 8;
+                var d = new StringBuilder();
+                for (int y = 0; y < Qr.Size; y++)
+                    for (int x = 0; x < Qr.Size; x++)
+                        if (Qr.Get(x, y)) d.Append("M").Append(x + 4).Append(",").Append(y + 4).Append("h1v1h-1z");
+                sb.AppendFormat(CultureInfo.InvariantCulture,
+                    "<g transform=\"translate({0},{1}) scale({2:0.######})\" shape-rendering=\"crispEdges\"><path d=\"{3}\" fill=\"#000\"/></g>\n",
+                    Pad, QrY, (double)Inner / n, d);
+            }
+            if (pwLines.Count > 0)
+            {
+                sb.AppendFormat("<line x1=\"{0}\" y1=\"{1}\" x2=\"{2}\" y2=\"{1}\" stroke=\"#C7C7CC\" stroke-width=\"2\" stroke-dasharray=\"6 6\"/>\n",
+                    Pad, SepY, W - Pad);
+                sb.Append(SvgText(label, SvgSans, 400, LabelSize, Sub, LabelY, LabelH));
+                for (int i = 0; i < pwLines.Count; i++)
+                    sb.Append(SvgText(pwLines[i], SvgMono, 700, PwSize, Ink, PwY + i * PwH, PwH));
+            }
+            sb.Append("</svg>\n");
+            return sb.ToString();
+        }
+    }
+
+    sealed class GraphicsPathEx
+    {
+        public readonly System.Drawing.Drawing2D.GraphicsPath Path = new System.Drawing.Drawing2D.GraphicsPath();
+        public GraphicsPathEx(float x, float y, float w, float h, float r)
+        {
+            float d = Math.Min(2 * r, Math.Min(w, h));
+            Path.AddArc(x, y, d, d, 180, 90);
+            Path.AddArc(x + w - d, y, d, d, 270, 90);
+            Path.AddArc(x + w - d, y + h - d, d, d, 0, 90);
+            Path.AddArc(x, y + h - d, d, d, 90, 90);
+            Path.CloseFigure();
+        }
+    }
+
+    // Vorschau-Fläche: Karte mit weichem Schatten, auf die verfügbare Größe skaliert
+    class CardView : Control
+    {
+        public GuestCard Card;
+        public Color Stage = Color.FromArgb(242, 242, 247);
+
+        public CardView()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
@@ -586,15 +828,19 @@ namespace QRiFi
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(Color.White);
-            using (var pen = new Pen(FrameColor)) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
-            if (Qr == null) return;
-            int n = Qr.Size + 8;
-            int scale = Math.Max(1, (Math.Min(Width, Height) - 8) / n);
-            int ox = (Width - Qr.Size * scale) / 2, oy = (Height - Qr.Size * scale) / 2;
-            for (int y = 0; y < Qr.Size; y++)
-                for (int x = 0; x < Qr.Size; x++)
-                    if (Qr.Get(x, y)) g.FillRectangle(Brushes.Black, ox + x * scale, oy + y * scale, scale, scale);
+            g.Clear(Stage);
+            if (Card == null) return;
+            const int margin = 36;
+            float s = Math.Min((Width - 2f * margin) / GuestCard.W, (Height - 2f * margin) / Card.H);
+            s = Math.Min(s, 1f);
+            float w = GuestCard.W * s, h = Card.H * s;
+            float ox = (float)Math.Round((Width - w) / 2), oy = (float)Math.Round((Height - h) / 2);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            for (int i = 1; i <= 8; i++)
+                using (var p = new GraphicsPathEx(ox - i / 2f, oy + i, w + i, h + i / 2f, GuestCard.Radius * s + i).Path)
+                using (var b = new SolidBrush(Color.FromArgb(7, 0, 0, 0)))
+                    g.FillPath(b, p);
+            Card.Draw(g, ox, oy, s);
         }
     }
 
@@ -603,11 +849,13 @@ namespace QRiFi
         Label lblSsid, lblSec, lblPw, lblStatus, lblCopy;
         TextBox txtSsid, txtPw;
         ComboBox cmbSec, cmbLanguage, cmbTheme;
-        CheckBox chkShow, chkHidden;
-        Button btnSave, btnCopy;
-        QrView view;
+        CheckBox chkShow, chkHidden, chkCard;
+        Button btnSave, btnCopy, btnPrint;
+        CardView view;
         Timer debounce;
         QrCode qr;
+        GuestCard card;
+        bool cardPassword = true;
         string themeMode = "system";
         Palette pal = Palette.Light;
         static readonly string[] ThemeCodes = { "system", "light", "dark" };
@@ -641,7 +889,7 @@ namespace QRiFi
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
-            ClientSize = new Size(760, 480);
+            ClientSize = new Size(940, 640);
             try
             {
                 using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("QRiFi.ico"))
@@ -649,27 +897,30 @@ namespace QRiFi
             }
             catch { }
 
-            const int W = 300;
-            lblSsid = AddLabel(16);
-            txtSsid = new TextBox { Location = new Point(16, 38), Width = W, MaxLength = 200 };
-            lblSec = AddLabel(76);
-            cmbSec = new ComboBox { Location = new Point(16, 98), Width = W, DropDownStyle = ComboBoxStyle.DropDownList };
-            lblPw = AddLabel(136);
-            txtPw = new TextBox { Location = new Point(16, 158), Width = W, UseSystemPasswordChar = true, MaxLength = 200 };
-            chkShow = new CheckBox { Location = new Point(16, 188), AutoSize = true };
-            chkHidden = new CheckBox { Location = new Point(16, 214), AutoSize = true };
+            // Links die Eingaben, rechts die Gäste-Karte als Vorschau
+            const int X = 20, W = 300;
+            lblSsid = AddLabel(X, 20);
+            txtSsid = new TextBox { Location = new Point(X, 42), Width = W, MaxLength = 200 };
+            lblSec = AddLabel(X, 82);
+            cmbSec = new ComboBox { Location = new Point(X, 104), Width = W, DropDownStyle = ComboBoxStyle.DropDownList };
+            lblPw = AddLabel(X, 144);
+            txtPw = new TextBox { Location = new Point(X, 166), Width = W, UseSystemPasswordChar = true, MaxLength = 200 };
+            chkShow = new CheckBox { Location = new Point(X, 196), AutoSize = true };
+            chkHidden = new CheckBox { Location = new Point(X, 222), AutoSize = true };
+            chkCard = new CheckBox { Location = new Point(X, 248), AutoSize = true, Checked = true };
             btnSave = new Button
             {
-                Location = new Point(16, 256), Size = new Size(W, 38), Enabled = false, FlatStyle = FlatStyle.Flat,
+                Location = new Point(X, 294), Size = new Size(W, 40), Enabled = false, FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
             btnSave.FlatAppearance.BorderSize = 0;
-            btnCopy = new Button { Location = new Point(16, 302), Size = new Size(W, 36), Enabled = false };
-            lblStatus = new Label { Location = new Point(16, 350), Size = new Size(W, 80) };
-            view = new QrView { Location = new Point(336, 16), Size = new Size(408, 414) };
-            Controls.AddRange(new Control[] { txtSsid, cmbSec, txtPw, chkShow, chkHidden, btnSave, btnCopy, lblStatus, view });
+            btnCopy = new Button { Location = new Point(X, 342), Size = new Size(146, 36), Enabled = false };
+            btnPrint = new Button { Location = new Point(X + W - 146, 342), Size = new Size(146, 36), Enabled = false };
+            lblStatus = new Label { Location = new Point(X, 392), Size = new Size(W, 90) };
+            view = new CardView { Location = new Point(340, 0), Size = new Size(600, 640) };
+            Controls.AddRange(new Control[] { txtSsid, cmbSec, txtPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint, lblStatus, view });
 
-            cmbLanguage = new ComboBox { Location = new Point(16, 444), Width = 110, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbLanguage = new ComboBox { Location = new Point(X, 570), Width = 146, DropDownStyle = ComboBoxStyle.DropDownList };
             foreach (var l in Strings.All) cmbLanguage.Items.Add(l);
             cmbLanguage.SelectedIndexChanged += delegate
             {
@@ -679,7 +930,7 @@ namespace QRiFi
                 ApplyLanguage();
                 SaveSettings();
             };
-            cmbTheme = new ComboBox { Location = new Point(132, 444), Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbTheme = new ComboBox { Location = new Point(X + W - 146, 570), Width = 146, DropDownStyle = ComboBoxStyle.DropDownList };
             cmbTheme.SelectedIndexChanged += delegate
             {
                 if (loading || cmbTheme.SelectedIndex < 0) return;
@@ -691,7 +942,7 @@ namespace QRiFi
             lblCopy = new Label
             {
                 Text = string.Format("QRiFi {0}.{1}.{2}  ·  © 2026 René Leitner", ver.Major, ver.Minor, ver.Build),
-                Location = new Point(440, 444), Size = new Size(304, 24), TextAlign = ContentAlignment.MiddleRight,
+                Location = new Point(X, 606), Size = new Size(W, 20),
                 Font = new Font("Segoe UI", 8f)
             };
             Controls.AddRange(new Control[] { cmbLanguage, cmbTheme, lblCopy });
@@ -703,9 +954,17 @@ namespace QRiFi
             txtPw.TextChanged += restart;
             cmbSec.SelectedIndexChanged += delegate { if (!loading) UpdateQr(); };
             chkHidden.CheckedChanged += delegate { UpdateQr(); };
+            chkCard.CheckedChanged += delegate
+            {
+                if (loading) return;
+                cardPassword = chkCard.Checked;
+                SaveSettings();
+                UpdateQr();
+            };
             chkShow.CheckedChanged += delegate { txtPw.UseSystemPasswordChar = !chkShow.Checked; };
             btnSave.Click += delegate { SaveQr(); };
             btnCopy.Click += delegate { CopyQr(); };
+            btnPrint.Click += delegate { PrintCard(); };
 
             UserPreferenceChangedEventHandler onPref = (s, e) =>
             {
@@ -720,14 +979,15 @@ namespace QRiFi
             LoadSettings();
             loading = true;
             cmbLanguage.SelectedItem = Strings.Current;
+            chkCard.Checked = cardPassword;
             loading = false;
             ApplyLanguage();
             ApplyTheme();
         }
 
-        Label AddLabel(int y)
+        Label AddLabel(int x, int y)
         {
-            var l = new Label { Location = new Point(14, y), AutoSize = true };
+            var l = new Label { Location = new Point(x - 2, y), AutoSize = true };
             Controls.Add(l);
             return l;
         }
@@ -750,8 +1010,10 @@ namespace QRiFi
             lblPw.Text = T("Password");
             chkShow.Text = T("Show");
             chkHidden.Text = T("Hidden");
+            chkCard.Text = T("CardPw");
             btnSave.Text = T("Save");
             btnCopy.Text = T("Copy");
+            btnPrint.Text = T("Print");
             int sec = Math.Max(0, cmbSec.SelectedIndex);
             cmbSec.Items.Clear();
             cmbSec.Items.Add(T("Wpa"));
@@ -815,29 +1077,30 @@ namespace QRiFi
                     c.ForeColor = pal.Text;
                     NativeMethods.SetWindowTheme(c.Handle, dark ? "DarkMode_Explorer" : null, null);
                 }
-                else if (c == btnCopy)
+                else if (c == btnCopy || c == btnPrint)
                 {
+                    var b = (Button)c;
                     if (dark)
                     {
-                        btnCopy.FlatStyle = FlatStyle.Flat;
-                        btnCopy.BackColor = pal.Button;
-                        btnCopy.ForeColor = pal.Text;
-                        btnCopy.FlatAppearance.BorderColor = pal.ButtonBorder;
-                        btnCopy.FlatAppearance.BorderSize = 1;
+                        b.FlatStyle = FlatStyle.Flat;
+                        b.BackColor = pal.Button;
+                        b.ForeColor = pal.Text;
+                        b.FlatAppearance.BorderColor = pal.ButtonBorder;
+                        b.FlatAppearance.BorderSize = 1;
                     }
                     else
                     {
-                        btnCopy.FlatStyle = FlatStyle.Standard;
-                        btnCopy.BackColor = SystemColors.Control;
-                        btnCopy.ForeColor = SystemColors.ControlText;
-                        btnCopy.UseVisualStyleBackColor = true;
+                        b.FlatStyle = FlatStyle.Standard;
+                        b.BackColor = SystemColors.Control;
+                        b.ForeColor = SystemColors.ControlText;
+                        b.UseVisualStyleBackColor = true;
                     }
                 }
             }
             btnSave.BackColor = pal.Accent;
             btnSave.ForeColor = Color.White;
             lblCopy.ForeColor = pal.SubText;
-            view.FrameColor = pal.Frame;
+            view.Stage = pal.Stage;
             ResumeLayout(true);
             SetDarkTitleBar(dark);
             UpdateQr();
@@ -851,6 +1114,7 @@ namespace QRiFi
             bool open = cmbSec.SelectedIndex == 1;
             txtPw.Enabled = !open;
             chkShow.Enabled = !open;
+            chkCard.Enabled = !open;
             qr = null;
             if (txtSsid.Text.Length == 0) SetStatus(T("NeedSsid"), pal.Dim);
             else if (!open && txtPw.Text.Length == 0) SetStatus(T("NeedPw"), pal.Dim);
@@ -866,8 +1130,11 @@ namespace QRiFi
                 }
                 catch (Exception ex) { SetStatus(T("Error") + ex.Message, pal.Error); }
             }
-            btnSave.Enabled = btnCopy.Enabled = qr != null;
-            view.Qr = qr;
+            btnSave.Enabled = btnCopy.Enabled = btnPrint.Enabled = qr != null;
+            bool empty = txtSsid.Text.Length == 0;
+            card = new GuestCard(qr, empty ? T("CardTitle") : txtSsid.Text, empty, T("CardHint"), T("Password"),
+                !open && cardPassword && txtPw.Text.Length > 0 ? txtPw.Text : null);
+            view.Card = card;
             view.Invalidate();
         }
 
@@ -895,7 +1162,8 @@ namespace QRiFi
                 dlg.FileName = "WLAN-" + SafeFileName(txtSsid.Text) + ".png";
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 // Format kommt aus dem gewählten Filter; die Endung wird passend erzwungen
-                bool svg = dlg.FilterIndex == 2;
+                bool svg = dlg.FilterIndex == 2 || dlg.FilterIndex == 4;
+                bool qrOnly = dlg.FilterIndex >= 3;
                 string file = Path.ChangeExtension(dlg.FileName, svg ? ".svg" : ".png");
                 // Der Dialog hat nur für dlg.FileName nach dem Überschreiben gefragt – bei geänderter Endung erneut fragen
                 if (!string.Equals(file, dlg.FileName, StringComparison.OrdinalIgnoreCase) && File.Exists(file) &&
@@ -905,9 +1173,9 @@ namespace QRiFi
                 try
                 {
                     if (svg)
-                        File.WriteAllText(file, qr.ToSvg(4), new UTF8Encoding(false));
+                        File.WriteAllText(file, qrOnly ? qr.ToSvg(4) : card.ToSvg(), new UTF8Encoding(false));
                     else
-                        using (var bmp = qr.ToBitmap(20, 4)) bmp.Save(file, ImageFormat.Png);
+                        using (var bmp = qrOnly ? qr.ToBitmap(20, 4) : card.ToBitmap(2f)) bmp.Save(file, ImageFormat.Png);
                     SetStatus(T("Saved") + file, pal.Ok);
                 }
                 catch (Exception ex) { SetStatus(T("SaveFailed") + ex.Message, pal.Error); }
@@ -919,13 +1187,44 @@ namespace QRiFi
             if (qr == null) return;
             try
             {
-                using (var bmp = qr.ToBitmap(10, 4)) Clipboard.SetImage(bmp);
+                using (var bmp = card.ToBitmap(1f)) Clipboard.SetImage(bmp);
                 SetStatus(T("Copied"), pal.Ok);
             }
             catch (Exception ex) { SetStatus(T("CopyFailed") + ex.Message, pal.Error); }
         }
 
-        // --- Einstellungen: nur Sprache und Design (WLAN-Daten werden nie gespeichert) ---
+        // Druckt die Karte 12 cm breit, oben mittig auf der Seite
+        void PrintCard()
+        {
+            if (qr == null) return;
+            var c = card;
+            try
+            {
+                using (var doc = new PrintDocument())
+                using (var dlg = new PrintDialog { Document = doc, UseEXDialog = true })
+                {
+                    doc.DocumentName = "QRiFi – " + txtSsid.Text;
+                    doc.PrintPage += (s, e) =>
+                    {
+                        var g = e.Graphics;
+                        g.PageUnit = GraphicsUnit.Pixel;
+                        float dpi = g.DpiX;
+                        float scale = 120f / 25.4f * dpi / GuestCard.W;
+                        var mb = e.MarginBounds;   // 1/100 Zoll
+                        float pageW = e.PageBounds.Width / 100f * dpi;
+                        float top = mb.Top / 100f * dpi - e.PageSettings.HardMarginY / 100f * dpi;
+                        float left = (pageW - GuestCard.W * scale) / 2 - e.PageSettings.HardMarginX / 100f * dpi;
+                        c.Draw(g, left, Math.Max(0, top), scale);
+                        e.HasMorePages = false;
+                    };
+                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                    doc.Print();
+                }
+            }
+            catch (Exception ex) { SetStatus(T("PrintFailed") + ex.Message, pal.Error); }
+        }
+
+        // --- Einstellungen: Sprache, Design, Passwort auf der Karte (WLAN-Daten werden nie gespeichert) ---
         void LoadSettings()
         {
             try
@@ -939,6 +1238,7 @@ namespace QRiFi
                     string k = line.Substring(0, i), v = line.Substring(i + 1);
                     if (k == "Language") { var l = Strings.Find(v); if (l != null) Strings.Current = l; }
                     else if (k == "Theme" && Array.IndexOf(ThemeCodes, v) >= 0) themeMode = v;
+                    else if (k == "CardPassword") cardPassword = v != "0";
                 }
             }
             catch { }
@@ -950,7 +1250,7 @@ namespace QRiFi
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
-                File.WriteAllLines(SettingsPath, new[] { "Language=" + Strings.Current.Code, "Theme=" + themeMode }, Encoding.UTF8);
+                File.WriteAllLines(SettingsPath, new[] { "Language=" + Strings.Current.Code, "Theme=" + themeMode, "CardPassword=" + (cardPassword ? "1" : "0") }, Encoding.UTF8);
             }
             catch { } // z. B. schreibgeschützter USB-Stick
         }

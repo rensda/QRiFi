@@ -28,7 +28,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="QRiFi"
-VERSION="1.0.0"
+VERSION="1.1.0"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="${BUNDLE_ID:-com.reneleitner.qrifi}"
 MIN_MACOS="13.0"

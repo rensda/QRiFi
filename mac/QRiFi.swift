@@ -446,8 +446,18 @@ enum L10n {
             "Password": "Password",
             "Show": "Show password",
             "Hidden": "Hidden network",
+            "CardPw": "Show password on card",
+            "CardHint": "Point your phone camera here to join",
+            "CardTitle": "Your WiFi",
             "Save": "Save …",
-            "Copy": "Copy to clipboard",
+            "Copy": "Copy",
+            "Print": "Print …",
+            "Language": "Language",
+            "Appearance": "Appearance",
+            "FmtCardPng": "Card – PNG image",
+            "FmtCardSvg": "Card – SVG graphic",
+            "FmtQrPng": "QR code only – PNG image",
+            "FmtQrSvg": "QR code only – SVG graphic",
             "NeedSsid": "Please enter the network name.",
             "NeedPw": "Please enter the WiFi password.",
             "ShortPw": "Note: WPA passwords have at least 8 characters. Please check.",
@@ -470,8 +480,18 @@ enum L10n {
             "Password": "Passwort",
             "Show": "Passwort anzeigen",
             "Hidden": "Verstecktes WLAN",
+            "CardPw": "Passwort auf der Karte zeigen",
+            "CardHint": "Zum Verbinden die Handykamera auf den Code richten",
+            "CardTitle": "Ihr WLAN",
             "Save": "Speichern …",
-            "Copy": "In die Zwischenablage kopieren",
+            "Copy": "Kopieren",
+            "Print": "Drucken …",
+            "Language": "Sprache",
+            "Appearance": "Darstellung",
+            "FmtCardPng": "Karte – PNG-Bild",
+            "FmtCardSvg": "Karte – SVG-Grafik",
+            "FmtQrPng": "Nur QR-Code – PNG-Bild",
+            "FmtQrSvg": "Nur QR-Code – SVG-Grafik",
             "NeedSsid": "Bitte den WLAN-Namen eingeben.",
             "NeedPw": "Bitte das WLAN-Passwort eingeben.",
             "ShortPw": "Hinweis: WPA-Passwörter haben mindestens 8 Zeichen. Bitte prüfen.",
@@ -502,7 +522,7 @@ enum L10n {
 
 // MARK: - Model
 
-/// Only language and theme are stored (UserDefaults). WiFi data is never saved.
+/// Only language, theme and the "password on card" switch are stored (UserDefaults). WiFi data is never saved.
 final class Model: ObservableObject {
     static let shared = Model()
     private let defaults = UserDefaults.standard
@@ -514,6 +534,7 @@ final class Model: ObservableObject {
     @Published var password = "" { didSet { update() } }
     @Published var showPassword = false
     @Published var hidden = false { didSet { update() } }
+    @Published var cardPassword: Bool { didSet { defaults.set(cardPassword, forKey: "CardPassword") } }
 
     @Published private(set) var qr: QrCode?
     @Published private(set) var status = ""
@@ -525,6 +546,7 @@ final class Model: ObservableObject {
         language = L10n.table[lang] != nil ? lang : L10n.systemDefault()
         let th = d.string(forKey: "Theme") ?? "system"
         theme = L10n.themeCodes.contains(th) ? th : "system"
+        cardPassword = d.object(forKey: "CardPassword") as? Bool ?? true
         update()
     }
 
@@ -558,6 +580,13 @@ final class Model: ObservableObject {
         else { setStatus("Ready", 1) }
     }
 
+    /// The guest card as shown, saved, copied and printed
+    var card: GuestCard {
+        GuestCard(qr: qr, title: ssid.isEmpty ? t("CardTitle") : ssid, placeholder: ssid.isEmpty,
+                  hint: t("CardHint"), label: t("Password"),
+                  password: !open && cardPassword && !password.isEmpty ? password : nil)
+    }
+
     private var safeFileName: String {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let cleaned = ssid.unicodeScalars.map { bad.contains($0) ? "_" : String($0) }.joined()
@@ -567,15 +596,16 @@ final class Model: ObservableObject {
 
     func save() {
         guard let qr = qr else { return }
+        let card = self.card
         let panel = NSSavePanel()
         panel.title = t("Save").replacingOccurrences(of: " …", with: "")
         panel.nameFieldStringValue = "WLAN-\(safeFileName).png"
         panel.allowedContentTypes = [.png]
         panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
 
-        // Format choice: PNG or SVG
+        // Format choice: card or QR code only, each as PNG or SVG
         let popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        popup.addItems(withTitles: ["PNG", "SVG"])
+        popup.addItems(withTitles: [t("FmtCardPng"), t("FmtCardSvg"), t("FmtQrPng"), t("FmtQrSvg")])
         let handler = FormatHandler(panel: panel)
         defer { withExtendedLifetime(handler) {} }   // must outlive the open panel
         popup.target = handler
@@ -586,11 +616,14 @@ final class Model: ObservableObject {
         panel.accessoryView = stack
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let qrOnly = popup.indexOfSelectedItem >= 2
         do {
             if url.pathExtension.lowercased() == "svg" {
-                try qr.svg().write(to: url, atomically: true, encoding: .utf8)
+                try (qrOnly ? qr.svg() : card.svg()).write(to: url, atomically: true, encoding: .utf8)
             } else {
-                guard let data = qr.pngData(scale: 20) else { throw CocoaError(.fileWriteUnknown) }
+                guard let data = qrOnly ? qr.pngData(scale: 20) : card.pngData(scale: 2) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
                 try data.write(to: url, options: .atomic)
             }
             setStatus("Saved", 1, suffix: url.path)
@@ -600,24 +633,41 @@ final class Model: ObservableObject {
     }
 
     func copy() {
-        guard let qr = qr else { return }
-        guard let data = qr.pngData(scale: 10) else { setStatus("CopyFailed", 3); return }
+        guard qr != nil else { return }
+        guard let data = card.pngData(scale: 1) else { setStatus("CopyFailed", 3); return }
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setData(data, forType: .png)
         if let img = NSImage(data: data), let tiff = img.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
         setStatus("Copied", 1)
     }
+
+    /// Prints the card 12 cm wide, centred at the top of the page (vector output)
+    func printCard() {
+        guard qr != nil else { return }
+        let card = self.card
+        let width: CGFloat = 120 / 25.4 * 72
+        let view = CardNSView(frame: NSRect(x: 0, y: 0, width: width, height: width * card.height / GuestCard.w))
+        view.card = card
+        let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+        info.isHorizontallyCentered = true
+        info.isVerticallyCentered = false
+        info.horizontalPagination = .fit
+        info.verticalPagination = .fit
+        let op = NSPrintOperation(view: view, printInfo: info)
+        op.jobTitle = "QRiFi – \(ssid)"
+        _ = op.run()
+    }
 }
 
-/// Switches the save panel between PNG and SVG
+/// Switches the save panel between PNG and SVG (entries 0/2 = PNG, 1/3 = SVG)
 final class FormatHandler: NSObject {
     weak var panel: NSSavePanel?
     init(panel: NSSavePanel) { self.panel = panel }
 
     @objc func changed(_ sender: NSPopUpButton) {
         guard let panel = panel else { return }
-        let svg = sender.indexOfSelectedItem == 1
+        let svg = sender.indexOfSelectedItem % 2 == 1
         let type: UTType = svg ? .svg : .png
         panel.allowedContentTypes = [type]
         let base = (panel.nameFieldStringValue as NSString).deletingPathExtension
@@ -625,27 +675,247 @@ final class FormatHandler: NSObject {
     }
 }
 
-// MARK: - UI
+// MARK: - Guest card
 
-/// Always black on white with quiet zone – also in dark mode
-struct QrView: View {
+/// Name, hint, QR code and (optionally) the password, in card units (width 600) –
+/// the same layout as the Windows app. Always dark on white: it gets printed, also in dark mode.
+struct GuestCard {
+    static let w: CGFloat = 600, pad: CGFloat = 44, radius: CGFloat = 28
+    static let inner: CGFloat = w - 2 * pad
+    static let titleY: CGFloat = 44, titleH: CGFloat = 52, hintY: CGFloat = 96, hintH: CGFloat = 30, qrY: CGFloat = 144
+    static let sepY: CGFloat = qrY + inner + 22, labelY: CGFloat = sepY + 14, labelH: CGFloat = 26
+    static let pwY: CGFloat = labelY + labelH, pwH: CGFloat = 36
+    static let titleMax: CGFloat = 40, titleMin: CGFloat = 22, hintMax: CGFloat = 20, hintMin: CGFloat = 14
+    static let labelSize: CGFloat = 18, pwSize: CGFloat = 26
+
+    static let ink = NSColor(srgbRed: 29 / 255, green: 29 / 255, blue: 31 / 255, alpha: 1)
+    static let sub = NSColor(srgbRed: 110 / 255, green: 110 / 255, blue: 115 / 255, alpha: 1)
+    static let border = NSColor(srgbRed: 210 / 255, green: 210 / 255, blue: 215 / 255, alpha: 1)
+    static let dash = NSColor(srgbRed: 199 / 255, green: 199 / 255, blue: 204 / 255, alpha: 1)
+    static let empty = NSColor(srgbRed: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1)
+    static let svgSans = "-apple-system, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif"
+    static let svgMono = "Menlo, Consolas, 'DejaVu Sans Mono', monospace"
+
     let qr: QrCode?
+    let placeholder: Bool
+    let title: String, titleSize: CGFloat
+    let hint: String, hintSize: CGFloat
+    let label: String
+    let pwLines: [String]
+    let height: CGFloat
 
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8).fill(Color.white)
-            RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.35))
-            if let qr = qr, let img = qr.cgImage(scale: 1) {
-                Image(decorative: img, scale: 1)
-                    .interpolation(.none)
-                    .resizable()
-                    .aspectRatio(1, contentMode: .fit)
-                    .padding(12)
+    /// password == nil: no password on the card (open network or switched off)
+    init(qr: QrCode?, title: String, placeholder: Bool, hint: String, label: String, password: String?) {
+        self.qr = qr
+        self.placeholder = placeholder
+        self.label = label
+        let ft = GuestCard.fit(title, bold: true, max: GuestCard.titleMax, min: GuestCard.titleMin)
+        self.title = ft.0
+        titleSize = ft.1
+        let fh = GuestCard.fit(hint, bold: false, max: GuestCard.hintMax, min: GuestCard.hintMin)
+        self.hint = fh.0
+        hintSize = fh.1
+        var lines: [String] = []
+        if let pw = password, !pw.isEmpty {
+            var line = ""
+            for ch in pw {
+                let next = line + String(ch)
+                if !line.isEmpty && GuestCard.width(next, GuestCard.mono(GuestCard.pwSize)) > GuestCard.inner {
+                    lines.append(line)
+                    line = String(ch)
+                } else {
+                    line = next
+                }
+            }
+            if !line.isEmpty { lines.append(line) }
+        }
+        pwLines = lines
+        height = lines.isEmpty ? GuestCard.qrY + GuestCard.inner + GuestCard.pad
+                               : GuestCard.pwY + CGFloat(lines.count) * GuestCard.pwH + 36
+    }
+
+    static func sans(_ size: CGFloat, bold: Bool) -> NSFont { .systemFont(ofSize: size, weight: bold ? .bold : .regular) }
+    static func mono(_ size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: size, weight: .bold) }
+
+    static func width(_ s: String, _ font: NSFont) -> CGFloat {
+        NSAttributedString(string: s, attributes: [.font: font]).size().width
+    }
+
+    /// Largest size at which the text fits; otherwise the smallest size, shortened with "…"
+    static func fit(_ s: String, bold: Bool, max: CGFloat, min: CGFloat) -> (String, CGFloat) {
+        var size = max
+        while size >= min {
+            if width(s, sans(size, bold: bold)) <= inner { return (s, size) }
+            size -= 1
+        }
+        var chars = Array(s)
+        while !chars.isEmpty {
+            chars.removeLast()
+            let t = String(chars) + "…"
+            if width(t, sans(min, bold: bold)) <= inner { return (t, min) }
+        }
+        return ("…", min)
+    }
+
+    /// Draws the card with its top left corner at (ox, oy), `s` points per card unit.
+    /// Needs a flipped current NSGraphicsContext.
+    func draw(ox: CGFloat, oy: CGFloat, s: CGFloat) {
+        let w = GuestCard.w, pad = GuestCard.pad, inner = GuestCard.inner
+        let shape = NSBezierPath(roundedRect: NSRect(x: ox + s, y: oy + s, width: (w - 2) * s, height: (height - 2) * s),
+                                 xRadius: GuestCard.radius * s, yRadius: GuestCard.radius * s)
+        NSColor.white.setFill()
+        shape.fill()
+        GuestCard.border.setStroke()
+        shape.lineWidth = max(1, 2 * s)
+        shape.stroke()
+
+        text(title, GuestCard.sans(titleSize * s, bold: true), placeholder ? GuestCard.sub : GuestCard.ink,
+             ox, oy, GuestCard.titleY, GuestCard.titleH, s)
+        text(hint, GuestCard.sans(hintSize * s, bold: false), GuestCard.sub, ox, oy, GuestCard.hintY, GuestCard.hintH, s)
+
+        let area = NSRect(x: ox + pad * s, y: oy + GuestCard.qrY * s, width: inner * s, height: inner * s)
+        if let qr = qr {
+            let n = CGFloat(qr.size + 8)
+            let m = area.width / n
+            let path = NSBezierPath()
+            for y in 0..<qr.size {
+                for x in 0..<qr.size where qr.get(x, y) {
+                    path.appendRect(NSRect(x: area.minX + (CGFloat(x) + 4) * m, y: area.minY + (CGFloat(y) + 4) * m,
+                                           width: m, height: m))
+                }
+            }
+            let ctx = NSGraphicsContext.current
+            ctx?.shouldAntialias = false   // crisp module edges
+            NSColor.black.setFill()
+            path.fill()
+            ctx?.shouldAntialias = true
+        } else {
+            GuestCard.empty.setFill()
+            area.fill()
+        }
+
+        guard !pwLines.isEmpty else { return }
+        let line = NSBezierPath()
+        line.move(to: NSPoint(x: ox + pad * s, y: oy + GuestCard.sepY * s))
+        line.line(to: NSPoint(x: ox + (w - pad) * s, y: oy + GuestCard.sepY * s))
+        line.lineWidth = max(1, 2 * s)
+        line.setLineDash([6 * s, 6 * s], count: 2, phase: 0)
+        GuestCard.dash.setStroke()
+        line.stroke()
+        text(label, GuestCard.sans(GuestCard.labelSize * s, bold: false), GuestCard.sub,
+             ox, oy, GuestCard.labelY, GuestCard.labelH, s)
+        for (i, l) in pwLines.enumerated() {
+            text(l, GuestCard.mono(GuestCard.pwSize * s), GuestCard.ink,
+                 ox, oy, GuestCard.pwY + CGFloat(i) * GuestCard.pwH, GuestCard.pwH, s)
+        }
+    }
+
+    private func text(_ str: String, _ font: NSFont, _ color: NSColor,
+                      _ ox: CGFloat, _ oy: CGFloat, _ y: CGFloat, _ h: CGFloat, _ s: CGFloat) {
+        let a = NSAttributedString(string: str, attributes: [.font: font, .foregroundColor: color])
+        let size = a.size()
+        a.draw(at: NSPoint(x: ox + (GuestCard.w * s - size.width) / 2, y: oy + y * s + (h * s - size.height) / 2))
+    }
+
+    func pngData(scale: CGFloat) -> Data? {
+        let pw = Int((GuestCard.w * scale).rounded(.up)), ph = Int((height * scale).rounded(.up))
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pw, pixelsHigh: ph, bitsPerSample: 8,
+                                         samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let base = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        let cg = base.cgContext
+        cg.translateBy(x: 0, y: CGFloat(ph))
+        cg.scaleBy(x: 1, y: -1)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: true)
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: pw, height: ph).fill()
+        draw(ox: 0, oy: 0, s: scale)
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
+    }
+
+    /// XML-safe: escape special characters, drop control characters that XML forbids
+    static func xml(_ s: String) -> String {
+        var out = ""
+        for u in s.unicodeScalars {
+            if u.value < 0x20 && u != "\t" { continue }
+            if u.value == 0xFFFE || u.value == 0xFFFF { continue }
+            switch u {
+            case "&": out += "&amp;"
+            case "<": out += "&lt;"
+            case ">": out += "&gt;"
+            case "\"": out += "&quot;"
+            default: out.unicodeScalars.append(u)
             }
         }
-        .frame(width: 400, height: 400)
+        return out
+    }
+
+    private static func num(_ v: CGFloat) -> String { String(format: "%.6g", locale: Locale(identifier: "en_US_POSIX"), Double(v)) }
+
+    private static func svgText(_ t: String, _ family: String, _ weight: Int, _ size: CGFloat,
+                                _ hex: String, _ y: CGFloat, _ h: CGFloat) -> String {
+        "<text x=\"\(num(w / 2))\" y=\"\(num(y + h / 2))\" font-family=\"\(family)\" font-weight=\"\(weight)\" " +
+        "font-size=\"\(num(size))\" fill=\"#\(hex)\" text-anchor=\"middle\" dominant-baseline=\"central\" " +
+        "xml:space=\"preserve\">\(xml(t))</text>\n"
+    }
+
+    func svg() -> String {
+        let w = GuestCard.w, pad = GuestCard.pad
+        var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        s += "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 \(GuestCard.num(w)) \(GuestCard.num(height))\" " +
+             "width=\"100mm\" height=\"\(String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), Double(100 * height / w)))mm\">\n"
+        s += "<rect x=\"1\" y=\"1\" width=\"\(GuestCard.num(w - 2))\" height=\"\(GuestCard.num(height - 2))\" " +
+             "rx=\"\(GuestCard.num(GuestCard.radius))\" fill=\"#fff\" stroke=\"#D2D2D7\" stroke-width=\"2\"/>\n"
+        s += GuestCard.svgText(title, GuestCard.svgSans, 700, titleSize, "1D1D1F", GuestCard.titleY, GuestCard.titleH)
+        s += GuestCard.svgText(hint, GuestCard.svgSans, 400, hintSize, "6E6E73", GuestCard.hintY, GuestCard.hintH)
+        if let qr = qr {
+            var d = ""
+            for y in 0..<qr.size {
+                for x in 0..<qr.size where qr.get(x, y) { d += "M\(x + 4),\(y + 4)h1v1h-1z" }
+            }
+            s += "<g transform=\"translate(\(GuestCard.num(pad)),\(GuestCard.num(GuestCard.qrY))) " +
+                 "scale(\(GuestCard.num(GuestCard.inner / CGFloat(qr.size + 8))))\" shape-rendering=\"crispEdges\">" +
+                 "<path d=\"\(d)\" fill=\"#000\"/></g>\n"
+        }
+        if !pwLines.isEmpty {
+            s += "<line x1=\"\(GuestCard.num(pad))\" y1=\"\(GuestCard.num(GuestCard.sepY))\" x2=\"\(GuestCard.num(w - pad))\" " +
+                 "y2=\"\(GuestCard.num(GuestCard.sepY))\" stroke=\"#C7C7CC\" stroke-width=\"2\" stroke-dasharray=\"6 6\"/>\n"
+            s += GuestCard.svgText(label, GuestCard.svgSans, 400, GuestCard.labelSize, "6E6E73", GuestCard.labelY, GuestCard.labelH)
+            for (i, l) in pwLines.enumerated() {
+                s += GuestCard.svgText(l, GuestCard.svgMono, 700, GuestCard.pwSize, "1D1D1F",
+                                       GuestCard.pwY + CGFloat(i) * GuestCard.pwH, GuestCard.pwH)
+            }
+        }
+        return s + "</svg>\n"
     }
 }
+
+/// Draws the card scaled to its own width (preview and printing)
+final class CardNSView: NSView {
+    var card: GuestCard? { didSet { needsDisplay = true } }
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let card = card else { return }
+        card.draw(ox: 0, oy: 0, s: bounds.width / GuestCard.w)
+    }
+}
+
+struct CardPreview: NSViewRepresentable {
+    let card: GuestCard
+
+    func makeNSView(context: Context) -> CardNSView {
+        let v = CardNSView()
+        v.card = card
+        return v
+    }
+
+    func updateNSView(_ v: CardNSView, context: Context) { v.card = card }
+}
+
+// MARK: - UI
 
 struct ContentView: View {
     @ObservedObject var m = Model.shared
@@ -656,98 +926,97 @@ struct ContentView: View {
         [Color.secondary, Color.green, Color.orange, Color.red][m.statusKind]
     }
 
-    private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(t("Ssid"))
-                    TextField("", text: $m.ssid)
-                        .textFieldStyle(.roundedBorder)
-
-                    Text(t("Security")).padding(.top, 6)
-                    Picker("", selection: $m.open) {
+        let card = m.card
+        HStack(spacing: 0) {
+            Form {
+                Section {
+                    TextField(t("Ssid"), text: $m.ssid)
+                    Picker(t("Security"), selection: $m.open) {
                         Text(t("Wpa")).tag(false)
                         Text(t("Open")).tag(true)
                     }
-                    .labelsHidden()
-
-                    Text(t("Password")).padding(.top, 6)
                     Group {
                         if m.showPassword {
-                            TextField("", text: $m.password)
+                            TextField(t("Password"), text: $m.password)
                         } else {
-                            SecureField("", text: $m.password)
+                            SecureField(t("Password"), text: $m.password)
                         }
                     }
-                    .textFieldStyle(.roundedBorder)
                     .disabled(m.open)
-
                     Toggle(t("Show"), isOn: $m.showPassword)
                         .disabled(m.open)
+                }
+                Section {
                     Toggle(t("Hidden"), isOn: $m.hidden)
-
-                    Button {
-                        m.save()
-                    } label: {
-                        Text(t("Save")).bold().frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255))
-                    .controlSize(.large)
-                    .keyboardShortcut("s", modifiers: .command)
-                    .disabled(m.qr == nil)
-                    .padding(.top, 14)
-
-                    Button {
-                        m.copy()
-                    } label: {
-                        Text(t("Copy")).frame(maxWidth: .infinity)
-                    }
-                    .controlSize(.large)
-                    .keyboardShortcut("c", modifiers: [.command, .shift])
-                    .disabled(m.qr == nil)
-
+                    Toggle(t("CardPw"), isOn: $m.cardPassword)
+                        .disabled(m.open)
+                } footer: {
                     Text(m.status)
                         .font(.callout)
                         .foregroundColor(statusColor)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                        .padding(.top, 6)
-                    Spacer(minLength: 0)
                 }
-                .frame(width: 300)
-
-                QrView(qr: m.qr)
             }
+            .formStyle(.grouped)
+            .frame(width: 360)
 
-            HStack {
-                Picker("", selection: $m.language) {
-                    ForEach(L10n.languages) { lang in Text(lang.name).tag(lang.code) }
-                }
-                .labelsHidden()
-                .frame(width: 130)
-                Picker("", selection: $m.theme) {
-                    ForEach(Array(L10n.themeCodes.enumerated()), id: \.offset) { index, code in
-                        Text(m.themeNames[index]).tag(code)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 120)
-                Spacer()
-                Text("QRiFi \(appVersion)  ·  © 2026 René Leitner")
-                    .help("Copyright © 2026 René Leitner")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            ZStack {
+                Color(nsColor: .underPageBackgroundColor)
+                CardPreview(card: card)
+                    .aspectRatio(GuestCard.w / card.height, contentMode: .fit)
+                    .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+                    .padding(36)
             }
         }
-        .padding(20)
-        .fixedSize()
+        .frame(width: 940, height: 640)
         .navigationTitle(t("Title"))
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { m.copy() } label: { Label(t("Copy"), systemImage: "doc.on.doc") }
+                    .help(t("Copy"))
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(m.qr == nil)
+                Button { m.printCard() } label: { Label(t("Print"), systemImage: "printer") }
+                    .help(t("Print"))
+                    .disabled(m.qr == nil)
+                Button { m.save() } label: { Text(t("Save")).bold() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255))
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(m.qr == nil)
+            }
+        }
         .onAppear { m.applyAppearance() }
+    }
+}
+
+/// Language and appearance live in the standard Settings window (QRiFi → Settings…, ⌘,)
+struct SettingsView: View {
+    @ObservedObject var m = Model.shared
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+    }
+
+    var body: some View {
+        Form {
+            Picker(m.t("Language"), selection: $m.language) {
+                ForEach(L10n.languages) { lang in Text(lang.name).tag(lang.code) }
+            }
+            Picker(m.t("Appearance"), selection: $m.theme) {
+                ForEach(Array(L10n.themeCodes.enumerated()), id: \.offset) { index, code in
+                    Text(m.themeNames[index]).tag(code)
+                }
+            }
+            Text("QRiFi \(appVersion)  ·  © 2026 René Leitner")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .formStyle(.grouped)
+        .frame(width: 380)
+        .fixedSize()
     }
 }
 
@@ -767,6 +1036,14 @@ struct QRiFiApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .printItem) {
+                Button(Model.shared.t("Print")) { Model.shared.printCard() }
+                    .keyboardShortcut("p", modifiers: .command)
+            }
+        }
+
+        Settings {
+            SettingsView()
         }
     }
 }

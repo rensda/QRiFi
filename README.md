@@ -11,12 +11,15 @@ and Android (10+).
 
 ## Features
 
-- **Live preview** while you type, always black on white with a quiet zone (also in dark mode).
+- **Guest card:** the live preview shows a finished card with the network name, a short "point your
+  camera here" hint, the QR code and, if you want, the password in an easy-to-read font. Always dark
+  on white (also in dark mode), ready for the fridge, a guest room or a café table.
 - **WPA / WPA2 / WPA3** or **open** networks, plus **hidden** networks.
 - Special characters (`; , : \ "`), umlauts and emoji in the name or password are encoded
   correctly.
-- **Save** as PNG (high resolution, for printing) or SVG (vector, any size).
-- **Copy** the image to the clipboard, e.g. to paste it into Word or a sign.
+- **Save** the card or only the QR code, as PNG (high resolution) or SVG (vector, any size).
+- **Print** the card (12 cm wide).
+- **Copy** the card to the clipboard, e.g. to paste it into Word.
 - Hints for typical mistakes: a WPA password shorter than 8 characters, a network name longer than
   32 bytes.
 - **Dark mode:** "System", "Light" or "Dark".
@@ -45,8 +48,8 @@ msiexec /i QRiFi-1.0.0-x64.msi /qn
 - Per-machine package, needs administrator rights. Use the `-arm64.msi` on Windows on Arm.
 - Both MSIs share one upgrade code: a newer version replaces the old one, also when switching
   between x64 and Arm64.
-- Settings (language, theme): `%APPDATA%\QRiFi\QRiFi.ini` when installed, or `QRiFi.ini` next to
-  the portable EXE.
+- Settings (language, theme, password on card): `%APPDATA%\QRiFi\QRiFi.ini` when installed, or
+  `QRiFi.ini` next to the portable EXE.
 
 **Code signing:** without the `WINDOWS_CERT_PFX` / `WINDOWS_CERT_PASSWORD` secrets the files are
 unsigned and SmartScreen warns on first start ("More info" → "Run anyway").
@@ -54,7 +57,8 @@ unsigned and SmartScreen warns on first start ("More info" → "Run anyway").
 ### macOS
 
 Open the DMG and drag QRiFi to Applications. The app is ad-hoc signed; on first start
-right-click → **Open**, or allow it under System Settings → Privacy & Security. With an Apple
+right-click → **Open**, or allow it under System Settings → Privacy & Security. Language and
+appearance are under QRiFi → Settings… (⌘,). With an Apple
 Developer ID (secrets `MACOS_CERT_P12` etc., see `.github/workflows/build-mac.yml`) it is signed and
 notarized instead.
 

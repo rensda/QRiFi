@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 – 2026-12-03
+
+New look: QRiFi now makes a printable guest card.
+
+- The preview shows a finished card: network name, "Point your phone camera here to join", the QR
+  code and, if you want, the password in an easy-to-read typewriter font (0/O and 1/l look different).
+- New switch "Show password on card" (on by default, remembered).
+- Save as card (PNG or SVG) or as QR code only, like before.
+- Copy now copies the whole card. New: Print (the card is printed 12 cm wide).
+- Windows: new window layout in Windows style. macOS: form in the sidebar, Copy, Print and Save in
+  the toolbar, language and appearance in QRiFi → Settings… (⌘,).
+
 ## 1.0.0 – 2026-12-02
 
 First release of QRiFi, built from the WLAN-QR-Code scripts.
