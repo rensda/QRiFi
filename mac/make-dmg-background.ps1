@@ -1,6 +1,7 @@
 ﻿<#
   QRiFi – erzeugt das Hintergrundbild für das DMG-Fenster (600x400 + @2x für Retina).
   Copyright © 2026 René Leitner
+  SPDX-License-Identifier: Apache-2.0 OR MIT
   Layout passend zu build-mac.sh: App-Symbol bei (160,190), "Programme" bei (440,190).
 #>
 $ErrorActionPreference = 'Stop'

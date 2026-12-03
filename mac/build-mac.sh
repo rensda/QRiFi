@@ -2,6 +2,7 @@
 # QRiFi – macOS build: Apple Silicon app (arm64), .dmg (drag & drop install),
 #         .pkg for MDM and .zip
 # Copyright © 2026 René Leitner
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # Requirements: macOS 13+ with Xcode Command Line Tools  (xcode-select --install)
 #

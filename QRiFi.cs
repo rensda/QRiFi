@@ -1,5 +1,6 @@
 // QRiFi – WLAN-QR-Code-Generator (WinForms, .NET Framework 4.x)
 // Copyright © 2026 René Leitner
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 // Kompilieren: siehe build.ps1
 using System;
 using System.Collections.Generic;

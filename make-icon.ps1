@@ -1,6 +1,7 @@
 ﻿<#
   QRiFi – erzeugt QRiFi.ico (16–256 px) per System.Drawing.
   Copyright © 2026 René Leitner
+  SPDX-License-Identifier: Apache-2.0 OR MIT
   Motiv: weiße Karte mit QR-Suchmustern und WLAN-Symbol auf Blau-Violett-Verlauf.
 #>
 param([string]$PreviewPath = '')

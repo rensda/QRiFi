@@ -1,6 +1,7 @@
 ﻿<#
   QRiFi – Build-Skript für EXE + MSI inkl. Code-Signatur
   Copyright © 2026 René Leitner
+  SPDX-License-Identifier: Apache-2.0 OR MIT
 
   Erzeugt ein MSI-Paket – ohne WiX, nur mit der in Windows eingebauten
   Windows-Installer-API und makecab.exe. EXE und MSI werden mit dem

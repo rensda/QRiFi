@@ -1,5 +1,6 @@
 // QRiFi – WiFi QR code generator for macOS (SwiftUI, macOS 13+, Apple Silicon)
 // Copyright © 2026 René Leitner
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 // Build: ./build-mac.sh
 
 import SwiftUI

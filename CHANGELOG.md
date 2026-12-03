@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- QRiFi is open source: licensed under Apache 2.0 or MIT, at your option (`LICENSE-APACHE`,
+  `LICENSE-MIT`). The app itself is unchanged.
+
 ## 1.1.0 – 2026-12-03
 
 New look: QRiFi now makes a printable guest card.

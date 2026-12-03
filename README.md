@@ -1,6 +1,6 @@
 # QRiFi – WiFi QR Code Generator
 
-QRiFi turns your WiFi name and password into a QR code. Guests point their phone camera at it and
+QRiFi is a free, open-source app that turns your WiFi name and password into a QR code. Guests point their phone camera at it and
 join the network, without typing the password. Works with the built-in camera on iPhone (iOS 11+)
 and Android (10+).
 
@@ -107,6 +107,16 @@ alerts could not be read and passes (GitHub still e-mails you about alerts).
 GitHub Actions builds everything and creates a **draft** release with checksums. Publish it on the
 Releases page.
 
----
+## Licence
 
 Copyright © 2026 René Leitner
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution you submit for inclusion in QRiFi is
+licensed as above, without any additional terms or conditions.
