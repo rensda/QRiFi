@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 – 2026-12-05
 
 - 20 languages instead of 2: Czech, Danish, Dutch, English, Finnish, French, German, Greek, Italian,
   Japanese, Korean, Norwegian (Bokmål), Polish, Portuguese (Brazil), Russian, Simplified Chinese,
@@ -11,7 +11,7 @@
   Microsoft YaHei UI) for the window and the card.
 - The self-test also checks that every language has every text.
 - QRiFi is open source: licensed under Apache 2.0 or MIT, at your option (`LICENSE-APACHE`,
-  `LICENSE-MIT`). The app itself is unchanged.
+  `LICENSE-MIT`).
 
 ## 1.1.0 – 2026-12-03
 
