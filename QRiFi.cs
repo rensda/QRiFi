@@ -437,8 +437,11 @@ namespace QRiFi
                 if (err == null) ok++;
                 else Console.WriteLine("FAIL case " + cases + ": " + err);
             }
-            Console.WriteLine((ok == cases && cases > 0 ? "OK " : "FAILED ") + ok + "/" + cases);
-            return ok == cases && cases > 0 ? 0 : 1;
+            string l10n = Strings.Check();
+            if (l10n != null) Console.WriteLine("FAIL translations: " + l10n);
+            bool passed = ok == cases && cases > 0 && l10n == null;
+            Console.WriteLine((passed ? "OK " : "FAILED ") + ok + "/" + cases + ", " + Strings.All.Count + " languages");
+            return passed ? 0 : 1;
         }
     }
 
@@ -453,42 +456,80 @@ namespace QRiFi
 
     static class Strings
     {
+        // Sortiert nach dem Namen in der eigenen Sprache
         public static readonly List<Language> All = new List<Language>
         {
-            new Language("en", "English", new Dictionary<string, string>
+            new Language("cs", "Čeština", new Dictionary<string, string>
             {
-                {"Title", "QRiFi – WiFi QR Code"},
-                {"Ssid", "Network name"},
-                {"Security", "Security"},
-                {"Wpa", "WPA / WPA2 / WPA3 (default)"},
-                {"Open", "None (open network)"},
-                {"Password", "Password"},
-                {"Show", "Show password"},
-                {"Hidden", "Hidden network"},
-                {"Heading", "WiFi guest card"},
+                {"Title", "QRiFi – QR kód pro Wi-Fi"},
+                {"Ssid", "Název sítě"},
+                {"Security", "Zabezpečení"},
+                {"Wpa", "WPA / WPA2 / WPA3 (výchozí)"},
+                {"Open", "Žádné (otevřená síť)"},
+                {"Password", "Heslo"},
+                {"Show", "Zobrazit heslo"},
+                {"Hidden", "Skrytá síť"},
+                {"Heading", "Karta Wi-Fi pro hosty"},
                 {"SegWpa", "WPA / WPA2 / WPA3"},
-                {"SegOpen", "Open network"},
-                {"CardPw", "Show password on card"},
-                {"CardHint", "Point your phone camera here to join"},
-                {"CardTitle", "Your WiFi"},
-                {"Save", "Save …"},
-                {"Copy", "Copy"},
-                {"Print", "Print …"},
-                {"PrintFailed", "Printing failed: "},
-                {"NeedSsid", "Please enter the network name."},
-                {"NeedPw", "Please enter the WiFi password."},
-                {"ShortPw", "Note: WPA passwords have at least 8 characters. Please check."},
-                {"LongSsid", "Note: network names have at most 32 bytes. Please check."},
-                {"LongPw", "Note: WPA passwords have at most 63 characters. Please check."},
-                {"Ready", "Done. Scan the code with a phone camera to test it."},
-                {"Saved", "Saved to:\n"},
-                {"SaveFailed", "Saving failed: "},
-                {"Copied", "✔ Image copied (paste it e.g. into Word with Ctrl+V)."},
-                {"CopyFailed", "Copy failed: "},
-                {"SaveTitle", "Save guest card"},
-                {"SaveFilter", "Card – PNG image (*.png)|*.png|Card – SVG graphic (*.svg)|*.svg|QR code only – PNG image (*.png)|*.png|QR code only – SVG graphic (*.svg)|*.svg"},
-                {"Overwrite", "{0} already exists.\nDo you want to replace it?"},
-                {"Error", "Error: "},
+                {"SegOpen", "Otevřená síť"},
+                {"CardPw", "Zobrazit heslo na kartě"},
+                {"CardHint", "Namiřte sem fotoaparát telefonu a připojte se"},
+                {"CardTitle", "Vaše Wi-Fi"},
+                {"Save", "Uložit …"},
+                {"Copy", "Kopírovat"},
+                {"Print", "Tisk …"},
+                {"PrintFailed", "Tisk se nezdařil: "},
+                {"NeedSsid", "Zadejte název sítě."},
+                {"NeedPw", "Zadejte heslo k Wi-Fi."},
+                {"ShortPw", "Poznámka: hesla WPA mají nejméně 8 znaků. Zkontrolujte to prosím."},
+                {"LongSsid", "Poznámka: názvy sítí mají nejvýše 32 bajtů. Zkontrolujte to prosím."},
+                {"LongPw", "Poznámka: hesla WPA mají nejvýše 63 znaků. Zkontrolujte to prosím."},
+                {"Ready", "Hotovo. Kód otestujete naskenováním fotoaparátem telefonu."},
+                {"Saved", "Uloženo do:\n"},
+                {"SaveFailed", "Uložení se nezdařilo: "},
+                {"Copied", "✔ Obrázek zkopírován (vložte ho např. do Wordu pomocí Ctrl+V)."},
+                {"CopyFailed", "Kopírování se nezdařilo: "},
+                {"SaveTitle", "Uložit kartu pro hosty"},
+                {"SaveFilter", "Karta – obrázek PNG (*.png)|*.png|Karta – grafika SVG (*.svg)|*.svg|Jen QR kód – obrázek PNG (*.png)|*.png|Jen QR kód – grafika SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} již existuje.\nChcete soubor nahradit?"},
+                {"Error", "Chyba: "},
+                {"Language", "Jazyk"},
+            }),
+            new Language("da", "Dansk", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR-kode til wi-fi"},
+                {"Ssid", "Netværksnavn"},
+                {"Security", "Sikkerhed"},
+                {"Wpa", "WPA / WPA2 / WPA3 (standard)"},
+                {"Open", "Ingen (åbent netværk)"},
+                {"Password", "Adgangskode"},
+                {"Show", "Vis adgangskode"},
+                {"Hidden", "Skjult netværk"},
+                {"Heading", "Wi-fi-kort til gæster"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Åbent netværk"},
+                {"CardPw", "Vis adgangskode på kortet"},
+                {"CardHint", "Peg mobilkameraet hertil for at oprette forbindelse"},
+                {"CardTitle", "Dit wi-fi"},
+                {"Save", "Gem …"},
+                {"Copy", "Kopiér"},
+                {"Print", "Udskriv …"},
+                {"PrintFailed", "Udskrivningen mislykkedes: "},
+                {"NeedSsid", "Angiv netværksnavnet."},
+                {"NeedPw", "Angiv adgangskoden til wi-fi."},
+                {"ShortPw", "Bemærk: WPA-adgangskoder har mindst 8 tegn. Kontrollér venligst."},
+                {"LongSsid", "Bemærk: netværksnavne har højst 32 byte. Kontrollér venligst."},
+                {"LongPw", "Bemærk: WPA-adgangskoder har højst 63 tegn. Kontrollér venligst."},
+                {"Ready", "Færdig. Scan koden med et mobilkamera for at teste den."},
+                {"Saved", "Gemt i:\n"},
+                {"SaveFailed", "Det lykkedes ikke at gemme: "},
+                {"Copied", "✔ Billedet er kopieret (indsæt det f.eks. i Word med Ctrl+V)."},
+                {"CopyFailed", "Kopiering mislykkedes: "},
+                {"SaveTitle", "Gem gæstekort"},
+                {"SaveFilter", "Kort – PNG-billede (*.png)|*.png|Kort – SVG-grafik (*.svg)|*.svg|Kun QR-kode – PNG-billede (*.png)|*.png|Kun QR-kode – SVG-grafik (*.svg)|*.svg"},
+                {"Overwrite", "{0} findes allerede.\nVil du erstatte den?"},
+                {"Error", "Fejl: "},
+                {"Language", "Sprog"},
             }),
             new Language("de", "Deutsch", new Dictionary<string, string>
             {
@@ -524,22 +565,671 @@ namespace QRiFi
                 {"SaveFilter", "Karte – PNG-Bild (*.png)|*.png|Karte – SVG-Grafik (*.svg)|*.svg|Nur QR-Code – PNG-Bild (*.png)|*.png|Nur QR-Code – SVG-Grafik (*.svg)|*.svg"},
                 {"Overwrite", "{0} ist bereits vorhanden.\nMöchten Sie die Datei ersetzen?"},
                 {"Error", "Fehler: "},
+                {"Language", "Sprache"},
+            }),
+            new Language("en", "English", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – WiFi QR Code"},
+                {"Ssid", "Network name"},
+                {"Security", "Security"},
+                {"Wpa", "WPA / WPA2 / WPA3 (default)"},
+                {"Open", "None (open network)"},
+                {"Password", "Password"},
+                {"Show", "Show password"},
+                {"Hidden", "Hidden network"},
+                {"Heading", "WiFi guest card"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Open network"},
+                {"CardPw", "Show password on card"},
+                {"CardHint", "Point your phone camera here to join"},
+                {"CardTitle", "Your WiFi"},
+                {"Save", "Save …"},
+                {"Copy", "Copy"},
+                {"Print", "Print …"},
+                {"PrintFailed", "Printing failed: "},
+                {"NeedSsid", "Please enter the network name."},
+                {"NeedPw", "Please enter the WiFi password."},
+                {"ShortPw", "Note: WPA passwords have at least 8 characters. Please check."},
+                {"LongSsid", "Note: network names have at most 32 bytes. Please check."},
+                {"LongPw", "Note: WPA passwords have at most 63 characters. Please check."},
+                {"Ready", "Done. Scan the code with a phone camera to test it."},
+                {"Saved", "Saved to:\n"},
+                {"SaveFailed", "Saving failed: "},
+                {"Copied", "✔ Image copied (paste it e.g. into Word with Ctrl+V)."},
+                {"CopyFailed", "Copy failed: "},
+                {"SaveTitle", "Save guest card"},
+                {"SaveFilter", "Card – PNG image (*.png)|*.png|Card – SVG graphic (*.svg)|*.svg|QR code only – PNG image (*.png)|*.png|QR code only – SVG graphic (*.svg)|*.svg"},
+                {"Overwrite", "{0} already exists.\nDo you want to replace it?"},
+                {"Error", "Error: "},
+                {"Language", "Language"},
+            }),
+            new Language("es", "Español", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Código QR de wifi"},
+                {"Ssid", "Nombre de la red"},
+                {"Security", "Seguridad"},
+                {"Wpa", "WPA / WPA2 / WPA3 (predeterminado)"},
+                {"Open", "Ninguna (red abierta)"},
+                {"Password", "Contraseña"},
+                {"Show", "Mostrar contraseña"},
+                {"Hidden", "Red oculta"},
+                {"Heading", "Tarjeta de wifi para invitados"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Red abierta"},
+                {"CardPw", "Mostrar contraseña en la tarjeta"},
+                {"CardHint", "Apunta aquí con la cámara del teléfono para conectarte"},
+                {"CardTitle", "Tu wifi"},
+                {"Save", "Guardar …"},
+                {"Copy", "Copiar"},
+                {"Print", "Imprimir …"},
+                {"PrintFailed", "Error al imprimir: "},
+                {"NeedSsid", "Escribe el nombre de la red."},
+                {"NeedPw", "Escribe la contraseña del wifi."},
+                {"ShortPw", "Nota: las contraseñas WPA tienen al menos 8 caracteres. Revísala."},
+                {"LongSsid", "Nota: los nombres de red tienen como máximo 32 bytes. Revísalo."},
+                {"LongPw", "Nota: las contraseñas WPA tienen como máximo 63 caracteres. Revísala."},
+                {"Ready", "Listo. Escanea el código con la cámara de un teléfono para probarlo."},
+                {"Saved", "Guardado en:\n"},
+                {"SaveFailed", "Error al guardar: "},
+                {"Copied", "✔ Imagen copiada (pégala, p. ej., en Word con Ctrl+V)."},
+                {"CopyFailed", "Error al copiar: "},
+                {"SaveTitle", "Guardar tarjeta para invitados"},
+                {"SaveFilter", "Tarjeta – imagen PNG (*.png)|*.png|Tarjeta – gráfico SVG (*.svg)|*.svg|Solo código QR – imagen PNG (*.png)|*.png|Solo código QR – gráfico SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} ya existe.\n¿Quieres reemplazarlo?"},
+                {"Error", "Error: "},
+                {"Language", "Idioma"},
+            }),
+            new Language("fr", "Français", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR code Wi-Fi"},
+                {"Ssid", "Nom du réseau"},
+                {"Security", "Sécurité"},
+                {"Wpa", "WPA / WPA2 / WPA3 (par défaut)"},
+                {"Open", "Aucune (réseau ouvert)"},
+                {"Password", "Mot de passe"},
+                {"Show", "Afficher le mot de passe"},
+                {"Hidden", "Réseau masqué"},
+                {"Heading", "Carte Wi-Fi pour invités"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Réseau ouvert"},
+                {"CardPw", "Mot de passe sur la carte"},
+                {"CardHint", "Visez ce code avec l’appareil photo pour vous connecter"},
+                {"CardTitle", "Votre Wi-Fi"},
+                {"Save", "Enregistrer …"},
+                {"Copy", "Copier"},
+                {"Print", "Imprimer …"},
+                {"PrintFailed", "Échec de l’impression : "},
+                {"NeedSsid", "Veuillez saisir le nom du réseau."},
+                {"NeedPw", "Veuillez saisir le mot de passe Wi-Fi."},
+                {"ShortPw", "Remarque : les mots de passe WPA comptent au moins 8 caractères. Veuillez vérifier."},
+                {"LongSsid", "Remarque : les noms de réseau comptent au plus 32 octets. Veuillez vérifier."},
+                {"LongPw", "Remarque : les mots de passe WPA comptent au plus 63 caractères. Veuillez vérifier."},
+                {"Ready", "Terminé. Scannez le code avec l’appareil photo d’un téléphone pour le tester."},
+                {"Saved", "Enregistré sous :\n"},
+                {"SaveFailed", "Échec de l’enregistrement : "},
+                {"Copied", "✔ Image copiée (collez-la p. ex. dans Word avec Ctrl+V)."},
+                {"CopyFailed", "Échec de la copie : "},
+                {"SaveTitle", "Enregistrer la carte pour invités"},
+                {"SaveFilter", "Carte – image PNG (*.png)|*.png|Carte – graphique SVG (*.svg)|*.svg|QR code seul – image PNG (*.png)|*.png|QR code seul – graphique SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} existe déjà.\nVoulez-vous le remplacer ?"},
+                {"Error", "Erreur : "},
+                {"Language", "Langue"},
+            }),
+            new Language("it", "Italiano", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Codice QR Wi-Fi"},
+                {"Ssid", "Nome della rete"},
+                {"Security", "Sicurezza"},
+                {"Wpa", "WPA / WPA2 / WPA3 (predefinito)"},
+                {"Open", "Nessuna (rete aperta)"},
+                {"Password", "Password"},
+                {"Show", "Mostra password"},
+                {"Hidden", "Rete nascosta"},
+                {"Heading", "Scheda Wi-Fi per gli ospiti"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Rete aperta"},
+                {"CardPw", "Mostra la password sulla scheda"},
+                {"CardHint", "Inquadra il codice con la fotocamera per connetterti"},
+                {"CardTitle", "Il tuo Wi-Fi"},
+                {"Save", "Salva …"},
+                {"Copy", "Copia"},
+                {"Print", "Stampa …"},
+                {"PrintFailed", "Stampa non riuscita: "},
+                {"NeedSsid", "Inserisci il nome della rete."},
+                {"NeedPw", "Inserisci la password del Wi-Fi."},
+                {"ShortPw", "Nota: le password WPA hanno almeno 8 caratteri. Controlla."},
+                {"LongSsid", "Nota: i nomi di rete hanno al massimo 32 byte. Controlla."},
+                {"LongPw", "Nota: le password WPA hanno al massimo 63 caratteri. Controlla."},
+                {"Ready", "Fatto. Inquadra il codice con la fotocamera di un telefono per provarlo."},
+                {"Saved", "Salvato in:\n"},
+                {"SaveFailed", "Salvataggio non riuscito: "},
+                {"Copied", "✔ Immagine copiata (incollala ad es. in Word con Ctrl+V)."},
+                {"CopyFailed", "Copia non riuscita: "},
+                {"SaveTitle", "Salva la scheda per gli ospiti"},
+                {"SaveFilter", "Scheda – immagine PNG (*.png)|*.png|Scheda – grafica SVG (*.svg)|*.svg|Solo codice QR – immagine PNG (*.png)|*.png|Solo codice QR – grafica SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} esiste già.\nVuoi sostituirlo?"},
+                {"Error", "Errore: "},
+                {"Language", "Lingua"},
+            }),
+            new Language("nl", "Nederlands", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – wifi-QR-code"},
+                {"Ssid", "Netwerknaam"},
+                {"Security", "Beveiliging"},
+                {"Wpa", "WPA / WPA2 / WPA3 (standaard)"},
+                {"Open", "Geen (open netwerk)"},
+                {"Password", "Wachtwoord"},
+                {"Show", "Wachtwoord tonen"},
+                {"Hidden", "Verborgen netwerk"},
+                {"Heading", "Wifi-gastenkaart"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Open netwerk"},
+                {"CardPw", "Wachtwoord op kaart tonen"},
+                {"CardHint", "Richt je telefooncamera hierop om verbinding te maken"},
+                {"CardTitle", "Je wifi"},
+                {"Save", "Opslaan …"},
+                {"Copy", "Kopiëren"},
+                {"Print", "Afdrukken …"},
+                {"PrintFailed", "Afdrukken mislukt: "},
+                {"NeedSsid", "Voer de netwerknaam in."},
+                {"NeedPw", "Voer het wifiwachtwoord in."},
+                {"ShortPw", "Let op: WPA-wachtwoorden hebben minstens 8 tekens. Controleer dit."},
+                {"LongSsid", "Let op: netwerknamen hebben maximaal 32 bytes. Controleer dit."},
+                {"LongPw", "Let op: WPA-wachtwoorden hebben maximaal 63 tekens. Controleer dit."},
+                {"Ready", "Klaar. Scan de code met een telefooncamera om hem te testen."},
+                {"Saved", "Opgeslagen in:\n"},
+                {"SaveFailed", "Opslaan mislukt: "},
+                {"Copied", "✔ Afbeelding gekopieerd (plak deze bijv. in Word met Ctrl+V)."},
+                {"CopyFailed", "Kopiëren mislukt: "},
+                {"SaveTitle", "Gastenkaart opslaan"},
+                {"SaveFilter", "Kaart – PNG-afbeelding (*.png)|*.png|Kaart – SVG-afbeelding (*.svg)|*.svg|Alleen QR-code – PNG-afbeelding (*.png)|*.png|Alleen QR-code – SVG-afbeelding (*.svg)|*.svg"},
+                {"Overwrite", "{0} bestaat al.\nWil je het vervangen?"},
+                {"Error", "Fout: "},
+                {"Language", "Taal"},
+            }),
+            new Language("nb", "Norsk bokmål", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR-kode for wifi"},
+                {"Ssid", "Nettverksnavn"},
+                {"Security", "Sikkerhet"},
+                {"Wpa", "WPA / WPA2 / WPA3 (standard)"},
+                {"Open", "Ingen (åpent nettverk)"},
+                {"Password", "Passord"},
+                {"Show", "Vis passord"},
+                {"Hidden", "Skjult nettverk"},
+                {"Heading", "Wifi-kort for gjester"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Åpent nettverk"},
+                {"CardPw", "Vis passord på kortet"},
+                {"CardHint", "Pek mobilkameraet hit for å koble til"},
+                {"CardTitle", "Ditt wifi"},
+                {"Save", "Lagre …"},
+                {"Copy", "Kopier"},
+                {"Print", "Skriv ut …"},
+                {"PrintFailed", "Utskriften mislyktes: "},
+                {"NeedSsid", "Skriv inn nettverksnavnet."},
+                {"NeedPw", "Skriv inn wifi-passordet."},
+                {"ShortPw", "Merk: WPA-passord har minst 8 tegn. Kontroller."},
+                {"LongSsid", "Merk: nettverksnavn har maks. 32 byte. Kontroller."},
+                {"LongPw", "Merk: WPA-passord har maks. 63 tegn. Kontroller."},
+                {"Ready", "Ferdig. Skann koden med et mobilkamera for å teste den."},
+                {"Saved", "Lagret i:\n"},
+                {"SaveFailed", "Lagring mislyktes: "},
+                {"Copied", "✔ Bildet er kopiert (lim det inn f.eks. i Word med Ctrl+V)."},
+                {"CopyFailed", "Kopiering mislyktes: "},
+                {"SaveTitle", "Lagre gjestekort"},
+                {"SaveFilter", "Kort – PNG-bilde (*.png)|*.png|Kort – SVG-grafikk (*.svg)|*.svg|Bare QR-kode – PNG-bilde (*.png)|*.png|Bare QR-kode – SVG-grafikk (*.svg)|*.svg"},
+                {"Overwrite", "{0} finnes allerede.\nVil du erstatte den?"},
+                {"Error", "Feil: "},
+                {"Language", "Språk"},
+            }),
+            new Language("pl", "Polski", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – kod QR do Wi-Fi"},
+                {"Ssid", "Nazwa sieci"},
+                {"Security", "Zabezpieczenia"},
+                {"Wpa", "WPA / WPA2 / WPA3 (domyślnie)"},
+                {"Open", "Brak (sieć otwarta)"},
+                {"Password", "Hasło"},
+                {"Show", "Pokaż hasło"},
+                {"Hidden", "Sieć ukryta"},
+                {"Heading", "Karta Wi-Fi dla gości"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Sieć otwarta"},
+                {"CardPw", "Pokaż hasło na karcie"},
+                {"CardHint", "Skieruj tu aparat telefonu, aby się połączyć"},
+                {"CardTitle", "Twoje Wi-Fi"},
+                {"Save", "Zapisz …"},
+                {"Copy", "Kopiuj"},
+                {"Print", "Drukuj …"},
+                {"PrintFailed", "Drukowanie nie powiodło się: "},
+                {"NeedSsid", "Wpisz nazwę sieci."},
+                {"NeedPw", "Wpisz hasło do Wi-Fi."},
+                {"ShortPw", "Uwaga: hasła WPA mają co najmniej 8 znaków. Sprawdź."},
+                {"LongSsid", "Uwaga: nazwy sieci mają najwyżej 32 bajty. Sprawdź."},
+                {"LongPw", "Uwaga: hasła WPA mają najwyżej 63 znaki. Sprawdź."},
+                {"Ready", "Gotowe. Zeskanuj kod aparatem telefonu, aby go przetestować."},
+                {"Saved", "Zapisano w:\n"},
+                {"SaveFailed", "Zapisywanie nie powiodło się: "},
+                {"Copied", "✔ Obraz skopiowany (wklej go np. do Worda skrótem Ctrl+V)."},
+                {"CopyFailed", "Kopiowanie nie powiodło się: "},
+                {"SaveTitle", "Zapisz kartę dla gości"},
+                {"SaveFilter", "Karta – obraz PNG (*.png)|*.png|Karta – grafika SVG (*.svg)|*.svg|Tylko kod QR – obraz PNG (*.png)|*.png|Tylko kod QR – grafika SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} już istnieje.\nCzy chcesz go zastąpić?"},
+                {"Error", "Błąd: "},
+                {"Language", "Język"},
+            }),
+            new Language("pt", "Português", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Código QR de Wi-Fi"},
+                {"Ssid", "Nome da rede"},
+                {"Security", "Segurança"},
+                {"Wpa", "WPA / WPA2 / WPA3 (padrão)"},
+                {"Open", "Nenhuma (rede aberta)"},
+                {"Password", "Senha"},
+                {"Show", "Mostrar senha"},
+                {"Hidden", "Rede oculta"},
+                {"Heading", "Cartão de Wi-Fi para convidados"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Rede aberta"},
+                {"CardPw", "Mostrar senha no cartão"},
+                {"CardHint", "Aponte a câmera do celular aqui para se conectar"},
+                {"CardTitle", "Seu Wi-Fi"},
+                {"Save", "Salvar …"},
+                {"Copy", "Copiar"},
+                {"Print", "Imprimir …"},
+                {"PrintFailed", "Falha ao imprimir: "},
+                {"NeedSsid", "Digite o nome da rede."},
+                {"NeedPw", "Digite a senha do Wi-Fi."},
+                {"ShortPw", "Observação: senhas WPA têm no mínimo 8 caracteres. Verifique."},
+                {"LongSsid", "Observação: nomes de rede têm no máximo 32 bytes. Verifique."},
+                {"LongPw", "Observação: senhas WPA têm no máximo 63 caracteres. Verifique."},
+                {"Ready", "Pronto. Escaneie o código com a câmera de um celular para testar."},
+                {"Saved", "Salvo em:\n"},
+                {"SaveFailed", "Falha ao salvar: "},
+                {"Copied", "✔ Imagem copiada (cole, por exemplo, no Word com Ctrl+V)."},
+                {"CopyFailed", "Falha ao copiar: "},
+                {"SaveTitle", "Salvar cartão de Wi-Fi"},
+                {"SaveFilter", "Cartão – imagem PNG (*.png)|*.png|Cartão – gráfico SVG (*.svg)|*.svg|Só o código QR – imagem PNG (*.png)|*.png|Só o código QR – gráfico SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} já existe.\nDeseja substituí-lo?"},
+                {"Error", "Erro: "},
+                {"Language", "Idioma"},
+            }),
+            new Language("fi", "Suomi", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Wi-Fi-QR-koodi"},
+                {"Ssid", "Verkon nimi"},
+                {"Security", "Suojaus"},
+                {"Wpa", "WPA / WPA2 / WPA3 (oletus)"},
+                {"Open", "Ei mitään (avoin verkko)"},
+                {"Password", "Salasana"},
+                {"Show", "Näytä salasana"},
+                {"Hidden", "Piilotettu verkko"},
+                {"Heading", "Wi-Fi-vieraskortti"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Avoin verkko"},
+                {"CardPw", "Näytä salasana kortissa"},
+                {"CardHint", "Yhdistä osoittamalla tätä puhelimen kameralla"},
+                {"CardTitle", "Wi-Fi-verkkosi"},
+                {"Save", "Tallenna …"},
+                {"Copy", "Kopioi"},
+                {"Print", "Tulosta …"},
+                {"PrintFailed", "Tulostus epäonnistui: "},
+                {"NeedSsid", "Kirjoita verkon nimi."},
+                {"NeedPw", "Kirjoita Wi-Fi-salasana."},
+                {"ShortPw", "Huomaa: WPA-salasanoissa on vähintään 8 merkkiä. Tarkista."},
+                {"LongSsid", "Huomaa: verkon nimessä on enintään 32 tavua. Tarkista."},
+                {"LongPw", "Huomaa: WPA-salasanoissa on enintään 63 merkkiä. Tarkista."},
+                {"Ready", "Valmis. Testaa koodi skannaamalla se puhelimen kameralla."},
+                {"Saved", "Tallennettu:\n"},
+                {"SaveFailed", "Tallennus epäonnistui: "},
+                {"Copied", "✔ Kuva kopioitu (liitä se esim. Wordiin painamalla Ctrl+V)."},
+                {"CopyFailed", "Kopiointi epäonnistui: "},
+                {"SaveTitle", "Tallenna vieraskortti"},
+                {"SaveFilter", "Kortti – PNG-kuva (*.png)|*.png|Kortti – SVG-grafiikka (*.svg)|*.svg|Vain QR-koodi – PNG-kuva (*.png)|*.png|Vain QR-koodi – SVG-grafiikka (*.svg)|*.svg"},
+                {"Overwrite", "{0} on jo olemassa.\nHaluatko korvata sen?"},
+                {"Error", "Virhe: "},
+                {"Language", "Kieli"},
+            }),
+            new Language("sv", "Svenska", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR-kod för wifi"},
+                {"Ssid", "Nätverksnamn"},
+                {"Security", "Säkerhet"},
+                {"Wpa", "WPA / WPA2 / WPA3 (standard)"},
+                {"Open", "Ingen (öppet nätverk)"},
+                {"Password", "Lösenord"},
+                {"Show", "Visa lösenord"},
+                {"Hidden", "Dolt nätverk"},
+                {"Heading", "Wifi-kort för gäster"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Öppet nätverk"},
+                {"CardPw", "Visa lösenord på kortet"},
+                {"CardHint", "Rikta mobilkameran hit för att ansluta"},
+                {"CardTitle", "Ditt wifi"},
+                {"Save", "Spara …"},
+                {"Copy", "Kopiera"},
+                {"Print", "Skriv ut …"},
+                {"PrintFailed", "Utskriften misslyckades: "},
+                {"NeedSsid", "Ange nätverksnamnet."},
+                {"NeedPw", "Ange wifi-lösenordet."},
+                {"ShortPw", "Obs! WPA-lösenord har minst 8 tecken. Kontrollera."},
+                {"LongSsid", "Obs! Nätverksnamn har högst 32 byte. Kontrollera."},
+                {"LongPw", "Obs! WPA-lösenord har högst 63 tecken. Kontrollera."},
+                {"Ready", "Klart. Skanna koden med en mobilkamera för att testa den."},
+                {"Saved", "Sparad i:\n"},
+                {"SaveFailed", "Det gick inte att spara: "},
+                {"Copied", "✔ Bilden har kopierats (klistra in den t.ex. i Word med Ctrl+V)."},
+                {"CopyFailed", "Det gick inte att kopiera: "},
+                {"SaveTitle", "Spara gästkort"},
+                {"SaveFilter", "Kort – PNG-bild (*.png)|*.png|Kort – SVG-grafik (*.svg)|*.svg|Endast QR-kod – PNG-bild (*.png)|*.png|Endast QR-kod – SVG-grafik (*.svg)|*.svg"},
+                {"Overwrite", "{0} finns redan.\nVill du ersätta den?"},
+                {"Error", "Fel: "},
+                {"Language", "Språk"},
+            }),
+            new Language("tr", "Türkçe", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Wi-Fi QR kodu"},
+                {"Ssid", "Ağ adı"},
+                {"Security", "Güvenlik"},
+                {"Wpa", "WPA / WPA2 / WPA3 (varsayılan)"},
+                {"Open", "Yok (açık ağ)"},
+                {"Password", "Şifre"},
+                {"Show", "Şifreyi göster"},
+                {"Hidden", "Gizli ağ"},
+                {"Heading", "Misafir Wi-Fi kartı"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Açık ağ"},
+                {"CardPw", "Şifreyi kartta göster"},
+                {"CardHint", "Bağlanmak için telefon kamerasını buraya tutun"},
+                {"CardTitle", "Wi-Fi ağınız"},
+                {"Save", "Kaydet …"},
+                {"Copy", "Kopyala"},
+                {"Print", "Yazdır …"},
+                {"PrintFailed", "Yazdırılamadı: "},
+                {"NeedSsid", "Lütfen ağ adını girin."},
+                {"NeedPw", "Lütfen Wi-Fi şifresini girin."},
+                {"ShortPw", "Not: WPA şifreleri en az 8 karakterdir. Lütfen kontrol edin."},
+                {"LongSsid", "Not: Ağ adları en fazla 32 bayttır. Lütfen kontrol edin."},
+                {"LongPw", "Not: WPA şifreleri en fazla 63 karakterdir. Lütfen kontrol edin."},
+                {"Ready", "Tamam. Test etmek için kodu bir telefon kamerasıyla tarayın."},
+                {"Saved", "Kaydedildi:\n"},
+                {"SaveFailed", "Kaydedilemedi: "},
+                {"Copied", "✔ Görüntü kopyalandı (örneğin Word’e Ctrl+V ile yapıştırın)."},
+                {"CopyFailed", "Kopyalanamadı: "},
+                {"SaveTitle", "Misafir kartını kaydet"},
+                {"SaveFilter", "Kart – PNG görüntüsü (*.png)|*.png|Kart – SVG grafiği (*.svg)|*.svg|Yalnızca QR kodu – PNG görüntüsü (*.png)|*.png|Yalnızca QR kodu – SVG grafiği (*.svg)|*.svg"},
+                {"Overwrite", "{0} zaten var.\nDeğiştirmek istiyor musunuz?"},
+                {"Error", "Hata: "},
+                {"Language", "Dil"},
+            }),
+            new Language("el", "Ελληνικά", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Κωδικός QR για Wi-Fi"},
+                {"Ssid", "Όνομα δικτύου"},
+                {"Security", "Ασφάλεια"},
+                {"Wpa", "WPA / WPA2 / WPA3 (προεπιλογή)"},
+                {"Open", "Καμία (ανοιχτό δίκτυο)"},
+                {"Password", "Κωδικός πρόσβασης"},
+                {"Show", "Εμφάνιση κωδικού"},
+                {"Hidden", "Κρυφό δίκτυο"},
+                {"Heading", "Κάρτα Wi-Fi επισκεπτών"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Ανοιχτό δίκτυο"},
+                {"CardPw", "Κωδικός πάνω στην κάρτα"},
+                {"CardHint", "Στρέψτε εδώ την κάμερα του κινητού για σύνδεση"},
+                {"CardTitle", "Το Wi-Fi σας"},
+                {"Save", "Αποθήκευση …"},
+                {"Copy", "Αντιγραφή"},
+                {"Print", "Εκτύπωση …"},
+                {"PrintFailed", "Η εκτύπωση απέτυχε: "},
+                {"NeedSsid", "Εισαγάγετε το όνομα του δικτύου."},
+                {"NeedPw", "Εισαγάγετε τον κωδικό του Wi-Fi."},
+                {"ShortPw", "Σημείωση: οι κωδικοί WPA έχουν τουλάχιστον 8 χαρακτήρες. Ελέγξτε τον."},
+                {"LongSsid", "Σημείωση: τα ονόματα δικτύων έχουν έως 32 byte. Ελέγξτε το."},
+                {"LongPw", "Σημείωση: οι κωδικοί WPA έχουν έως 63 χαρακτήρες. Ελέγξτε τον."},
+                {"Ready", "Έτοιμο. Σαρώστε τον κωδικό QR με την κάμερα ενός κινητού για δοκιμή."},
+                {"Saved", "Αποθηκεύτηκε στο:\n"},
+                {"SaveFailed", "Η αποθήκευση απέτυχε: "},
+                {"Copied", "✔ Η εικόνα αντιγράφηκε (επικολλήστε την π.χ. στο Word με Ctrl+V)."},
+                {"CopyFailed", "Η αντιγραφή απέτυχε: "},
+                {"SaveTitle", "Αποθήκευση κάρτας επισκεπτών"},
+                {"SaveFilter", "Κάρτα – εικόνα PNG (*.png)|*.png|Κάρτα – γραφικό SVG (*.svg)|*.svg|Μόνο κωδικός QR – εικόνα PNG (*.png)|*.png|Μόνο κωδικός QR – γραφικό SVG (*.svg)|*.svg"},
+                {"Overwrite", "Το {0} υπάρχει ήδη.\nΘέλετε να το αντικαταστήσετε;"},
+                {"Error", "Σφάλμα: "},
+                {"Language", "Γλώσσα"},
+            }),
+            new Language("ru", "Русский", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR-код для Wi-Fi"},
+                {"Ssid", "Имя сети"},
+                {"Security", "Защита"},
+                {"Wpa", "WPA / WPA2 / WPA3 (по умолчанию)"},
+                {"Open", "Нет (открытая сеть)"},
+                {"Password", "Пароль"},
+                {"Show", "Показать пароль"},
+                {"Hidden", "Скрытая сеть"},
+                {"Heading", "Гостевая карточка Wi-Fi"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Открытая сеть"},
+                {"CardPw", "Пароль на карточке"},
+                {"CardHint", "Наведите сюда камеру телефона, чтобы подключиться"},
+                {"CardTitle", "Ваш Wi-Fi"},
+                {"Save", "Сохранить …"},
+                {"Copy", "Копировать"},
+                {"Print", "Печать …"},
+                {"PrintFailed", "Не удалось напечатать: "},
+                {"NeedSsid", "Введите имя сети."},
+                {"NeedPw", "Введите пароль Wi-Fi."},
+                {"ShortPw", "Примечание: пароли WPA содержат не менее 8 символов. Проверьте."},
+                {"LongSsid", "Примечание: имя сети занимает не более 32 байт. Проверьте."},
+                {"LongPw", "Примечание: пароли WPA содержат не более 63 символов. Проверьте."},
+                {"Ready", "Готово. Отсканируйте код камерой телефона, чтобы проверить его."},
+                {"Saved", "Сохранено в:\n"},
+                {"SaveFailed", "Не удалось сохранить: "},
+                {"Copied", "✔ Изображение скопировано (вставьте его, например, в Word с помощью Ctrl+V)."},
+                {"CopyFailed", "Не удалось скопировать: "},
+                {"SaveTitle", "Сохранить гостевую карточку"},
+                {"SaveFilter", "Карточка – изображение PNG (*.png)|*.png|Карточка – графика SVG (*.svg)|*.svg|Только QR-код – изображение PNG (*.png)|*.png|Только QR-код – графика SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} уже существует.\nЗаменить его?"},
+                {"Error", "Ошибка: "},
+                {"Language", "Язык"},
+            }),
+            new Language("uk", "Українська", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – QR-код для Wi-Fi"},
+                {"Ssid", "Назва мережі"},
+                {"Security", "Захист"},
+                {"Wpa", "WPA / WPA2 / WPA3 (типово)"},
+                {"Open", "Немає (відкрита мережа)"},
+                {"Password", "Пароль"},
+                {"Show", "Показати пароль"},
+                {"Hidden", "Прихована мережа"},
+                {"Heading", "Гостьова картка Wi-Fi"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "Відкрита мережа"},
+                {"CardPw", "Пароль на картці"},
+                {"CardHint", "Наведіть сюди камеру телефона, щоб підключитися"},
+                {"CardTitle", "Ваш Wi-Fi"},
+                {"Save", "Зберегти …"},
+                {"Copy", "Копіювати"},
+                {"Print", "Друк …"},
+                {"PrintFailed", "Не вдалося надрукувати: "},
+                {"NeedSsid", "Введіть назву мережі."},
+                {"NeedPw", "Введіть пароль Wi-Fi."},
+                {"ShortPw", "Примітка: паролі WPA мають щонайменше 8 символів. Перевірте."},
+                {"LongSsid", "Примітка: назва мережі має не більше 32 байтів. Перевірте."},
+                {"LongPw", "Примітка: паролі WPA мають не більше 63 символів. Перевірте."},
+                {"Ready", "Готово. Відскануйте код камерою телефона, щоб перевірити його."},
+                {"Saved", "Збережено в:\n"},
+                {"SaveFailed", "Не вдалося зберегти: "},
+                {"Copied", "✔ Зображення скопійовано (вставте його, наприклад, у Word за допомогою Ctrl+V)."},
+                {"CopyFailed", "Не вдалося скопіювати: "},
+                {"SaveTitle", "Зберегти гостьову картку"},
+                {"SaveFilter", "Картка – зображення PNG (*.png)|*.png|Картка – графіка SVG (*.svg)|*.svg|Лише QR-код – зображення PNG (*.png)|*.png|Лише QR-код – графіка SVG (*.svg)|*.svg"},
+                {"Overwrite", "{0} уже існує.\nЗамінити його?"},
+                {"Error", "Помилка: "},
+                {"Language", "Мова"},
+            }),
+            new Language("ja", "日本語", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Wi-Fi QR コード"},
+                {"Ssid", "ネットワーク名"},
+                {"Security", "セキュリティ"},
+                {"Wpa", "WPA / WPA2 / WPA3 (既定)"},
+                {"Open", "なし (オープン ネットワーク)"},
+                {"Password", "パスワード"},
+                {"Show", "パスワードを表示"},
+                {"Hidden", "非表示のネットワーク"},
+                {"Heading", "ゲスト用 Wi-Fi カード"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "暗号化なし"},
+                {"CardPw", "カードにパスワードを表示"},
+                {"CardHint", "スマートフォンのカメラをここに向けて接続"},
+                {"CardTitle", "Wi-Fi ネットワーク"},
+                {"Save", "保存 …"},
+                {"Copy", "コピー"},
+                {"Print", "印刷 …"},
+                {"PrintFailed", "印刷できませんでした: "},
+                {"NeedSsid", "ネットワーク名を入力してください。"},
+                {"NeedPw", "Wi-Fi のパスワードを入力してください。"},
+                {"ShortPw", "注意: WPA のパスワードは 8 文字以上です。確認してください。"},
+                {"LongSsid", "注意: ネットワーク名は最大 32 バイトです。確認してください。"},
+                {"LongPw", "注意: WPA のパスワードは最大 63 文字です。確認してください。"},
+                {"Ready", "完了しました。スマートフォンのカメラでコードを読み取って確認してください。"},
+                {"Saved", "保存先:\n"},
+                {"SaveFailed", "保存できませんでした: "},
+                {"Copied", "✔ 画像をコピーしました (Word などに Ctrl+V で貼り付けできます)。"},
+                {"CopyFailed", "コピーできませんでした: "},
+                {"SaveTitle", "ゲスト用カードを保存"},
+                {"SaveFilter", "カード – PNG 画像 (*.png)|*.png|カード – SVG グラフィック (*.svg)|*.svg|QR コードのみ – PNG 画像 (*.png)|*.png|QR コードのみ – SVG グラフィック (*.svg)|*.svg"},
+                {"Overwrite", "{0} は既に存在します。\n置き換えますか?"},
+                {"Error", "エラー: "},
+                {"Language", "言語"},
+            }),
+            new Language("ko", "한국어", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Wi-Fi QR 코드"},
+                {"Ssid", "네트워크 이름"},
+                {"Security", "보안"},
+                {"Wpa", "WPA / WPA2 / WPA3(기본값)"},
+                {"Open", "없음(개방형 네트워크)"},
+                {"Password", "비밀번호"},
+                {"Show", "비밀번호 표시"},
+                {"Hidden", "숨겨진 네트워크"},
+                {"Heading", "게스트용 Wi-Fi 카드"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "개방형 네트워크"},
+                {"CardPw", "카드에 비밀번호 표시"},
+                {"CardHint", "휴대폰 카메라를 여기에 대면 연결됩니다"},
+                {"CardTitle", "Wi-Fi 네트워크"},
+                {"Save", "저장 …"},
+                {"Copy", "복사"},
+                {"Print", "인쇄 …"},
+                {"PrintFailed", "인쇄하지 못했습니다: "},
+                {"NeedSsid", "네트워크 이름을 입력하세요."},
+                {"NeedPw", "Wi-Fi 비밀번호를 입력하세요."},
+                {"ShortPw", "참고: WPA 비밀번호는 8자 이상입니다. 확인하세요."},
+                {"LongSsid", "참고: 네트워크 이름은 최대 32바이트입니다. 확인하세요."},
+                {"LongPw", "참고: WPA 비밀번호는 최대 63자입니다. 확인하세요."},
+                {"Ready", "완료되었습니다. 휴대폰 카메라로 코드를 스캔해 테스트하세요."},
+                {"Saved", "저장 위치:\n"},
+                {"SaveFailed", "저장하지 못했습니다: "},
+                {"Copied", "✔ 이미지를 복사했습니다(예: Word에서 Ctrl+V로 붙여 넣기)."},
+                {"CopyFailed", "복사하지 못했습니다: "},
+                {"SaveTitle", "게스트 카드 저장"},
+                {"SaveFilter", "카드 – PNG 이미지 (*.png)|*.png|카드 – SVG 그래픽 (*.svg)|*.svg|QR 코드만 – PNG 이미지 (*.png)|*.png|QR 코드만 – SVG 그래픽 (*.svg)|*.svg"},
+                {"Overwrite", "{0}이(가) 이미 있습니다.\n바꾸시겠습니까?"},
+                {"Error", "오류: "},
+                {"Language", "언어"},
+            }),
+            new Language("zh", "简体中文", new Dictionary<string, string>
+            {
+                {"Title", "QRiFi – Wi-Fi 二维码"},
+                {"Ssid", "网络名称"},
+                {"Security", "安全性"},
+                {"Wpa", "WPA / WPA2 / WPA3 (默认)"},
+                {"Open", "无 (开放网络)"},
+                {"Password", "密码"},
+                {"Show", "显示密码"},
+                {"Hidden", "隐藏网络"},
+                {"Heading", "访客 Wi-Fi 卡片"},
+                {"SegWpa", "WPA / WPA2 / WPA3"},
+                {"SegOpen", "开放网络"},
+                {"CardPw", "在卡片上显示密码"},
+                {"CardHint", "将手机相机对准此处即可连接"},
+                {"CardTitle", "您的 Wi-Fi"},
+                {"Save", "保存 …"},
+                {"Copy", "复制"},
+                {"Print", "打印 …"},
+                {"PrintFailed", "打印失败："},
+                {"NeedSsid", "请输入网络名称。"},
+                {"NeedPw", "请输入 Wi-Fi 密码。"},
+                {"ShortPw", "注意：WPA 密码至少为 8 个字符。请检查。"},
+                {"LongSsid", "注意：网络名称最多为 32 字节。请检查。"},
+                {"LongPw", "注意：WPA 密码最多为 63 个字符。请检查。"},
+                {"Ready", "完成。请用手机相机扫描二维码进行测试。"},
+                {"Saved", "已保存到：\n"},
+                {"SaveFailed", "保存失败："},
+                {"Copied", "✔ 图片已复制（可用 Ctrl+V 粘贴到 Word 等程序中）。"},
+                {"CopyFailed", "复制失败："},
+                {"SaveTitle", "保存访客卡片"},
+                {"SaveFilter", "卡片 – PNG 图片 (*.png)|*.png|卡片 – SVG 图形 (*.svg)|*.svg|仅二维码 – PNG 图片 (*.png)|*.png|仅二维码 – SVG 图形 (*.svg)|*.svg"},
+                {"Overwrite", "{0} 已存在。\n要替换它吗？"},
+                {"Error", "错误："},
+                {"Language", "语言"},
             }),
         };
 
+        public static readonly Language English = Find("en");
+
         public static readonly Dictionary<string, string[]> ThemeNames = new Dictionary<string, string[]>
         {
-            {"en", new[] {"System", "Light", "Dark"}},
+            {"cs", new[] {"Systém", "Světlý", "Tmavý"}},
+            {"da", new[] {"System", "Lyst", "Mørkt"}},
             {"de", new[] {"System", "Hell", "Dunkel"}},
+            {"en", new[] {"System", "Light", "Dark"}},
+            {"es", new[] {"Sistema", "Claro", "Oscuro"}},
+            {"fr", new[] {"Système", "Clair", "Sombre"}},
+            {"it", new[] {"Sistema", "Chiaro", "Scuro"}},
+            {"nl", new[] {"Systeem", "Licht", "Donker"}},
+            {"nb", new[] {"System", "Lyst", "Mørkt"}},
+            {"pl", new[] {"System", "Jasny", "Ciemny"}},
+            {"pt", new[] {"Sistema", "Claro", "Escuro"}},
+            {"fi", new[] {"Oletus", "Vaalea", "Tumma"}},
+            {"sv", new[] {"System", "Ljust", "Mörkt"}},
+            {"tr", new[] {"Sistem", "Açık", "Koyu"}},
+            {"el", new[] {"Σύστημα", "Φωτεινό", "Σκοτεινό"}},
+            {"ru", new[] {"Система", "Светлая", "Тёмная"}},
+            {"uk", new[] {"Система", "Світла", "Темна"}},
+            {"ja", new[] {"システム", "ライト", "ダーク"}},
+            {"ko", new[] {"시스템", "밝게", "어둡게"}},
+            {"zh", new[] {"系统", "浅色", "深色"}},
         };
 
-        public static Language Current = All[0];
+        // Segoe UI hat keine japanischen, koreanischen und chinesischen Zeichen: dafür die Windows-Schrift der Sprache
+        public static readonly Dictionary<string, string> UiFonts = new Dictionary<string, string>
+        {
+            {"ja", "Yu Gothic UI"},
+            {"ko", "Malgun Gothic"},
+            {"zh", "Microsoft YaHei UI"},
+        };
+
+        // Schriften, die in der SVG-Datei vor die übliche Liste gestellt werden
+        public static readonly Dictionary<string, string> SvgFonts = new Dictionary<string, string>
+        {
+            {"ja", "'Yu Gothic UI', 'Yu Gothic', 'Hiragino Sans', "},
+            {"ko", "'Malgun Gothic', 'Apple SD Gothic Neo', "},
+            {"zh", "'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', "},
+        };
+
+        public static Language Current = English;
 
         public static string T(string key)
         {
             string s;
             if (Current.Text.TryGetValue(key, out s)) return s;
-            if (All[0].Text.TryGetValue(key, out s)) return s;
+            if (English.Text.TryGetValue(key, out s)) return s;
             return key;
         }
 
@@ -551,7 +1241,40 @@ namespace QRiFi
 
         public static Language Default()
         {
-            return Find(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) ?? All[0];
+            return ForCulture(CultureInfo.CurrentUICulture) ?? English;
+        }
+
+        // Übersetzung zur Systemsprache: Norwegisch (no, nn) -> Bokmål;
+        // für traditionelles Chinesisch (Taiwan, Hongkong, Macau) gibt es keine, dann Englisch
+        public static Language ForCulture(CultureInfo c)
+        {
+            string code = c.TwoLetterISOLanguageName;
+            if (code == "no" || code == "nn") code = "nb";
+            if (code == "zh")
+            {
+                string n = c.Name;
+                if (n.IndexOf("Hant", StringComparison.OrdinalIgnoreCase) >= 0 || n == "zh-CHT" ||
+                    n.EndsWith("-TW") || n.EndsWith("-HK") || n.EndsWith("-MO"))
+                    return null;
+            }
+            return Find(code);
+        }
+
+        // Selbsttest: jede Sprache hat jeden Text, Platzhalter und Dateifilter passen
+        public static string Check()
+        {
+            foreach (var l in All)
+            {
+                foreach (var k in English.Text.Keys)
+                    if (!l.Text.ContainsKey(k) || l.Text[k].Length == 0) return l.Code + ": " + k + " missing";
+                foreach (var k in l.Text.Keys)
+                    if (!English.Text.ContainsKey(k)) return l.Code + ": " + k + " unknown";
+                if (!l.Text["Overwrite"].Contains("{0}")) return l.Code + ": Overwrite without {0}";
+                if (l.Text["SaveFilter"].Split('|').Length != 8) return l.Code + ": SaveFilter needs 8 parts";
+                string[] themes;
+                if (!ThemeNames.TryGetValue(l.Code, out themes) || themes.Length != 3) return l.Code + ": theme names";
+            }
+            return null;
         }
     }
 
@@ -600,8 +1323,8 @@ namespace QRiFi
         const int TitleY = 44, TitleH = 52, HintY = 96, HintH = 30, QrY = 144, SepY = QrY + Inner + 22,
                   LabelY = SepY + 14, LabelH = 26, PwY = LabelY + LabelH, PwH = 36;
         const float TitleMax = 40, TitleMin = 22, HintMax = 20, HintMin = 14, LabelSize = 18, PwSize = 26;
-        const string Sans = "Segoe UI", Mono = "Consolas";
-        const string SvgSans = "'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif";
+        const string Mono = "Consolas";
+        const string SvgSansBase = "'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif";
         const string SvgMono = "Consolas, Menlo, 'DejaVu Sans Mono', monospace";
         static readonly Color Ink = Color.FromArgb(29, 29, 31), Sub = Color.FromArgb(110, 110, 115),
                               Border = Color.FromArgb(210, 210, 215), Dash = Color.FromArgb(199, 199, 204),
@@ -610,6 +1333,7 @@ namespace QRiFi
         public readonly QrCode Qr;
         public readonly bool Placeholder;
         readonly string title, hint, label;
+        readonly string sans, svgSans;   // Schrift je nach Sprache (CJK: eigene Schrift)
         readonly float titleSize, hintSize;
         readonly List<string> pwLines = new List<string>();
         public readonly int H;
@@ -621,12 +1345,15 @@ namespace QRiFi
             Placeholder = placeholder;
             hint = hintText;
             label = pwLabel;
+            sans = Ui.CardFamily;
+            string fonts;
+            svgSans = (Strings.SvgFonts.TryGetValue(Strings.Current.Code, out fonts) ? fonts : "") + SvgSansBase;
             using (var bmp = new Bitmap(1, 1))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                titleSize = Fit(g, ssid, Sans, FontStyle.Bold, TitleMax, TitleMin, out title);
-                hintSize = Fit(g, hint, Sans, FontStyle.Regular, HintMax, HintMin, out hint);
+                titleSize = Fit(g, ssid, sans, FontStyle.Bold, TitleMax, TitleMin, out title);
+                hintSize = Fit(g, hint, sans, FontStyle.Regular, HintMax, HintMin, out hint);
                 if (!string.IsNullOrEmpty(pw)) Wrap(g, pw);
             }
             H = pwLines.Count == 0 ? QrY + Inner + Pad : PwY + pwLines.Count * PwH + 36;
@@ -693,8 +1420,8 @@ namespace QRiFi
                 g.FillPath(Brushes.White, path);
                 using (var pen = new Pen(Border, Math.Max(1f, 2 * s))) g.DrawPath(pen, path);
             }
-            DrawText(g, title, Sans, FontStyle.Bold, titleSize, Placeholder ? Sub : Ink, ox, oy, TitleY, TitleH, s);
-            DrawText(g, hint, Sans, FontStyle.Regular, hintSize, Sub, ox, oy, HintY, HintH, s);
+            DrawText(g, title, sans, FontStyle.Bold, titleSize, Placeholder ? Sub : Ink, ox, oy, TitleY, TitleH, s);
+            DrawText(g, hint, sans, FontStyle.Regular, hintSize, Sub, ox, oy, HintY, HintH, s);
 
             // QR-Code mit ganzzahliger Modulgröße (scharfe Kanten), zentriert in der Fläche
             float area = Inner * s, ax = ox + Pad * s, ay = oy + QrY * s;
@@ -715,7 +1442,7 @@ namespace QRiFi
             if (pwLines.Count == 0) return;
             using (var pen = new Pen(Dash, Math.Max(1f, 2 * s)) { DashPattern = new[] { 3f, 3f } })
                 g.DrawLine(pen, ox + Pad * s, oy + SepY * s, ox + (W - Pad) * s, oy + SepY * s);
-            DrawText(g, label, Sans, FontStyle.Regular, LabelSize, Sub, ox, oy, LabelY, LabelH, s);
+            DrawText(g, label, sans, FontStyle.Regular, LabelSize, Sub, ox, oy, LabelY, LabelH, s);
             for (int i = 0; i < pwLines.Count; i++)
                 DrawText(g, pwLines[i], Mono, FontStyle.Bold, PwSize, Ink, ox, oy, PwY + i * PwH, PwH, s);
         }
@@ -781,8 +1508,8 @@ namespace QRiFi
                 W, H, 100.0 * H / W);
             sb.AppendFormat("<rect x=\"1\" y=\"1\" width=\"{0}\" height=\"{1}\" rx=\"{2}\" fill=\"#fff\" stroke=\"#D2D2D7\" stroke-width=\"2\"/>\n",
                 W - 2, H - 2, Radius);
-            sb.Append(SvgText(title, SvgSans, 700, titleSize, Ink, TitleY, TitleH));
-            sb.Append(SvgText(hint, SvgSans, 400, hintSize, Sub, HintY, HintH));
+            sb.Append(SvgText(title, svgSans, 700, titleSize, Ink, TitleY, TitleH));
+            sb.Append(SvgText(hint, svgSans, 400, hintSize, Sub, HintY, HintH));
             if (Qr != null)
             {
                 int n = Qr.Size + 8;
@@ -798,7 +1525,7 @@ namespace QRiFi
             {
                 sb.AppendFormat("<line x1=\"{0}\" y1=\"{1}\" x2=\"{2}\" y2=\"{1}\" stroke=\"#C7C7CC\" stroke-width=\"2\" stroke-dasharray=\"6 6\"/>\n",
                     Pad, SepY, W - Pad);
-                sb.Append(SvgText(label, SvgSans, 400, LabelSize, Sub, LabelY, LabelH));
+                sb.Append(SvgText(label, svgSans, 400, LabelSize, Sub, LabelY, LabelH));
                 for (int i = 0; i < pwLines.Count; i++)
                     sb.Append(SvgText(pwLines[i], SvgMono, 700, PwSize, Ink, PwY + i * PwH, PwH));
             }
@@ -856,15 +1583,41 @@ namespace QRiFi
     // --- Eigene Bedienelemente im Windows-11-Stil (abgerundet, ohne 3D-Rahmen) ------------
     static class Ui
     {
-        static string family;
+        static string family, languageFamily;
 
-        // Windows 11 bringt "Segoe UI Variable" mit, Windows 10 nur "Segoe UI"
+        static bool Installed(string name)
+        {
+            using (var f = new Font(name, 10f)) return f.Name == name;
+        }
+
+        // Windows 11 bringt "Segoe UI Variable" mit, Windows 10 nur "Segoe UI";
+        // Japanisch, Koreanisch und Chinesisch nutzen die Windows-Schrift der Sprache
+        public static string Family { get { return languageFamily ?? BaseFamily; } }
+
+        public static string BaseFamily
+        {
+            get
+            {
+                if (family == null) family = Installed("Segoe UI Variable Text") ? "Segoe UI Variable Text" : "Segoe UI";
+                return family;
+            }
+        }
+
+        // Schrift für die Gäste-Karte
+        public static string CardFamily { get { return languageFamily ?? "Segoe UI"; } }
+
+        // Eigene Schrift der Sprache, falls nötig und installiert; sonst null
+        public static string FamilyFor(Language l)
+        {
+            string f;
+            return Strings.UiFonts.TryGetValue(l.Code, out f) && Installed(f) ? f : null;
+        }
+
+        public static void SetLanguage(Language l) { languageFamily = FamilyFor(l); }
+
         public static Font Font(float size, FontStyle style = FontStyle.Regular)
         {
-            if (family == null)
-                using (var f = new Font("Segoe UI Variable Text", 10f))
-                    family = f.Name == "Segoe UI Variable Text" ? f.Name : "Segoe UI";
-            return new Font(family, size, style);
+            return new Font(Family, size, style);
         }
 
         public static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF r, float radius)
@@ -1093,6 +1846,129 @@ namespace QRiFi
         }
     }
 
+    // Klappliste für viele Möglichkeiten (Sprache): Feld mit Pfeil, Auswahl in einem Menü
+    class DropDown : FluentControl
+    {
+        string[] items = new string[0];
+        int index = -1;
+        public event EventHandler SelectedIndexChanged;
+        public string[] ItemFamilies;   // Schrift je Eintrag im Menü (sonst die Schrift des Feldes)
+
+        public DropDown() { AccessibleRole = AccessibleRole.ComboBox; }
+
+        public string[] Items
+        {
+            get { return items; }
+            set { items = value ?? new string[0]; Invalidate(); }
+        }
+
+        public int SelectedIndex
+        {
+            get { return index; }
+            set
+            {
+                if (index == value) return;
+                index = value;
+                AccessibleDescription = index >= 0 && index < items.Length ? items[index] : "";
+                Invalidate();
+                if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
+            }
+        }
+
+        protected override void OnClick(EventArgs e) { if (Enabled) Open(); base.OnClick(e); }
+
+        protected override bool IsInputKey(Keys k) { return k == Keys.Up || k == Keys.Down || base.IsInputKey(k); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter || e.KeyCode == Keys.F4 || (e.KeyCode == Keys.Down && e.Alt))
+            {
+                Open();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Keys.Up && index > 0) SelectedIndex = index - 1;
+            else if (e.KeyCode == Keys.Down && index < items.Length - 1) SelectedIndex = index + 1;
+            base.OnKeyDown(e);
+        }
+
+        void Open()
+        {
+            var menu = new ContextMenuStrip { Renderer = new MenuRenderer(Pal), ShowImageMargin = false,
+                                              ShowCheckMargin = true, Font = Font };
+            for (int i = 0; i < items.Length; i++)
+            {
+                int n = i;
+                var item = new ToolStripMenuItem(items[i]) { Checked = i == index, ForeColor = Pal.Text, Padding = new Padding(0, 2, 0, 2) };
+                if (ItemFamilies != null && i < ItemFamilies.Length && ItemFamilies[i] != null)
+                    item.Font = new Font(ItemFamilies[i], Font.SizeInPoints);
+                item.Click += delegate { SelectedIndex = n; };
+                menu.Items.Add(item);
+            }
+            menu.Closed += delegate { BeginInvoke(new Action(menu.Dispose)); };
+            // Windows 11: abgerundete Ecken wie die übrigen Menüs (Windows 10 ignoriert das)
+            int corner = 3;
+            NativeMethods.DwmSetWindowAttribute(menu.Handle, 33, ref corner, 4);
+            menu.Show(this, new Point(0, 0), ToolStripDropDownDirection.AboveRight);
+            if (index >= 0 && index < menu.Items.Count) menu.Items[index].Select();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Begin(e);
+            var r = new RectangleF(1, 1, Width - 2, Height - 2);
+            Color fill = Pressed ? Ui.Mix(Pal.Input, Pal.Text, 0.08f) : Hover && Enabled ? Ui.Mix(Pal.Input, Pal.Text, 0.04f) : Pal.Input;
+            using (var p = Ui.Round(r, 7))
+            {
+                using (var b = new SolidBrush(fill)) g.FillPath(b, p);
+                using (var pen = new Pen(Pal.Frame)) g.DrawPath(pen, p);
+            }
+            string text = index >= 0 && index < items.Length ? items[index] : "";
+            TextRenderer.DrawText(g, text, Font, new Rectangle(8, 0, Width - 30, Height), Enabled ? Pal.Text : Pal.SubText, fill,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            // Pfeil nach oben: das Menü öffnet sich über dem Feld
+            float cx = Width - 15, cy = Height / 2f;
+            using (var pen = new Pen(Enabled ? Pal.SubText : Pal.Frame, 1.5f))
+                g.DrawLines(pen, new[] { new PointF(cx - 4, cy + 2), new PointF(cx, cy - 2), new PointF(cx + 4, cy + 2) });
+            FocusRing(g, new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), 8);
+        }
+    }
+
+    // Auswahl-Menü passend zum hellen oder dunklen Design, Häkchen in der Akzentfarbe
+    class MenuRenderer : ToolStripProfessionalRenderer
+    {
+        readonly Palette pal;
+        public MenuRenderer(Palette p) : base(new MenuColors(p)) { pal = p; RoundedEdges = false; }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            var r = e.ImageRectangle;
+            float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var pen = new Pen(pal.Accent, 2f))
+                e.Graphics.DrawLines(pen, new[] { new PointF(cx - 4, cy), new PointF(cx - 1, cy + 3), new PointF(cx + 4, cy - 3) });
+        }
+    }
+
+    class MenuColors : ProfessionalColorTable
+    {
+        readonly Palette pal;
+        public MenuColors(Palette p) { pal = p; UseSystemColors = false; }
+        Color Hot { get { return Ui.Mix(pal.Input, pal.Text, 0.08f); } }
+        public override Color ToolStripDropDownBackground { get { return pal.Input; } }
+        public override Color MenuBorder { get { return pal.Frame; } }
+        public override Color MenuItemBorder { get { return Hot; } }
+        public override Color MenuItemSelected { get { return Hot; } }
+        public override Color MenuItemSelectedGradientBegin { get { return Hot; } }
+        public override Color MenuItemSelectedGradientEnd { get { return Hot; } }
+        public override Color ImageMarginGradientBegin { get { return pal.Input; } }
+        public override Color ImageMarginGradientMiddle { get { return pal.Input; } }
+        public override Color ImageMarginGradientEnd { get { return pal.Input; } }
+        public override Color CheckBackground { get { return pal.Input; } }
+        public override Color CheckSelectedBackground { get { return Hot; } }
+        public override Color CheckPressedBackground { get { return Hot; } }
+        public override Color ButtonSelectedBorder { get { return Hot; } }
+    }
+
     // Eingabefeld mit abgerundetem Rahmen und Akzent-Linie unten bei Fokus (wie Windows 11)
     class InputBox : Panel
     {
@@ -1150,7 +2026,8 @@ namespace QRiFi
         Label lblHead, lblSsid, lblSec, lblPw, lblStatus, lblCopy;
         InputBox inSsid, inPw;
         TextBox txtSsid, txtPw;
-        Segmented segSec, segLanguage, segTheme;
+        Segmented segSec, segTheme;
+        DropDown ddLanguage;
         ToggleSwitch chkShow, chkHidden, chkCard;
         FluentButton btnSave, btnCopy, btnPrint;
         CardView view;
@@ -1222,9 +2099,11 @@ namespace QRiFi
             lblStatus = new Label { Location = new Point(X - 2, 508), Size = new Size(W + 4, 56), Font = Ui.Font(9f) };
             view = new CardView { Location = new Point(360, 0), Size = new Size(600, 660) };
 
-            segLanguage = new Segmented { Location = new Point(X, 580), Size = new Size(124, 32), Font = Ui.Font(9f) };
-            segLanguage.Items = Strings.All.ConvertAll(l => l.Code.ToUpperInvariant()).ToArray();
-            segTheme = new Segmented { Location = new Point(X + W - 172, 580), Size = new Size(172, 32), Font = Ui.Font(9f) };
+            // Sprachen mit ihrem eigenen Namen (z. B. "Français", "日本語")
+            ddLanguage = new DropDown { Location = new Point(X, 580), Size = new Size(108, 32), Font = Ui.Font(9f) };
+            ddLanguage.Items = Strings.All.ConvertAll(l => l.Name).ToArray();
+            ddLanguage.ItemFamilies = Strings.All.ConvertAll(l => Ui.FamilyFor(l) ?? Ui.BaseFamily).ToArray();
+            segTheme = new Segmented { Location = new Point(X + W - 188, 580), Size = new Size(188, 32), Font = Ui.Font(9f) };
             var ver = typeof(MainForm).Assembly.GetName().Version;
             lblCopy = new Label
             {
@@ -1232,15 +2111,15 @@ namespace QRiFi
                 Location = new Point(X - 2, 624), Size = new Size(W + 4, 20), Font = Ui.Font(8.5f)
             };
             Controls.AddRange(new Control[] { lblHead, inSsid, segSec, inPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint,
-                                              lblStatus, segLanguage, segTheme, lblCopy, view });
+                                              lblStatus, ddLanguage, segTheme, lblCopy, view });
             int tab = 0;
-            foreach (Control c in new Control[] { inSsid, segSec, inPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint, segLanguage, segTheme })
+            foreach (Control c in new Control[] { inSsid, segSec, inPw, chkShow, chkHidden, chkCard, btnSave, btnCopy, btnPrint, ddLanguage, segTheme })
                 c.TabIndex = tab++;
 
-            segLanguage.SelectedIndexChanged += delegate
+            ddLanguage.SelectedIndexChanged += delegate
             {
-                if (loading || segLanguage.SelectedIndex < 0) return;
-                var l = Strings.All[segLanguage.SelectedIndex];
+                if (loading || ddLanguage.SelectedIndex < 0) return;
+                var l = Strings.All[ddLanguage.SelectedIndex];
                 if (l == Strings.Current) return;
                 Strings.Current = l;
                 ApplyLanguage();
@@ -1285,7 +2164,7 @@ namespace QRiFi
             Strings.Current = Strings.Default();
             LoadSettings();
             loading = true;
-            segLanguage.SelectedIndex = Strings.All.IndexOf(Strings.Current);
+            ddLanguage.SelectedIndex = Strings.All.IndexOf(Strings.Current);
             chkCard.Checked = cardPassword;
             loading = false;
             ApplyLanguage();
@@ -1311,6 +2190,10 @@ namespace QRiFi
         {
             bool wasLoading = loading;
             loading = true;
+            string family = Ui.Family;
+            Ui.SetLanguage(Strings.Current);
+            if (Ui.Family != family) ApplyFonts();
+            ddLanguage.AccessibleName = T("Language");
             Text = T("Title");
             lblHead.Text = T("Heading");
             lblSsid.Text = T("Ssid");
@@ -1331,6 +2214,14 @@ namespace QRiFi
             segTheme.SelectedIndex = Math.Max(0, Array.IndexOf(ThemeCodes, themeMode));
             loading = wasLoading;
             UpdateQr();
+        }
+
+        // Schrift aller Bedienelemente auf die der Sprache umstellen (Größe und Stil bleiben)
+        void ApplyFonts()
+        {
+            SuspendLayout();
+            foreach (Control c in Controls) c.Font = Ui.Font(c.Font.SizeInPoints, c.Font.Style);
+            ResumeLayout(true);
         }
 
         // --- Design -------------------------------------------------------------------

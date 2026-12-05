@@ -57,7 +57,7 @@ xcrun swiftc -O -parse-as-library \
     -target "arm64-apple-macos$MIN_MACOS" -sdk "$SDK" \
     QRiFi.swift -o "$BUILD_DIR/$APP_NAME-arm64"
 
-echo "==> Self-test (QR codes must match tests/vectors.txt)"
+echo "==> Self-test (QR codes must match tests/vectors.txt, translations complete)"
 if [ "$(uname -m)" = "arm64" ]; then
     "$BUILD_DIR/$APP_NAME-arm64" --selftest ../tests/vectors.txt
 else
@@ -87,7 +87,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleVersion</key>               <string>$BUILD_NUMBER</string>
     <key>CFBundleLocalizations</key>
     <array>
-        <string>en</string><string>de</string>
+        <string>cs</string><string>da</string><string>de</string><string>en</string><string>es</string><string>fr</string><string>it</string><string>nl</string><string>nb</string><string>pl</string>
+        <string>pt</string><string>fi</string><string>sv</string><string>tr</string><string>el</string><string>ru</string><string>uk</string><string>ja</string><string>ko</string><string>zh-Hans</string>
     </array>
     <key>LSApplicationCategoryType</key>     <string>public.app-category.utilities</string>
     <key>LSMinimumSystemVersion</key>        <string>$MIN_MACOS</string>
