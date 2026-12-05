@@ -6,7 +6,9 @@ and Android (10+).
 
 - **Windows 10/11, x64 and Arm64** (MSI per platform, or one portable EXE for both)
 - **macOS 13 or newer on Apple Silicon** (DMG, PKG or ZIP)
-- UI languages: English, Deutsch (follows the system language, can be switched)
+- 20 UI languages (follows the system language, can be switched): Čeština, Dansk, Deutsch, English,
+  Español, Français, Italiano, Nederlands, Norsk bokmål, Polski, Português (Brasil), Suomi, Svenska,
+  Türkçe, Ελληνικά, Русский, Українська, 日本語, 한국어, 简体中文
 - No network access, no telemetry, no account. QRiFi never stores your WiFi name or password.
 
 ## Features

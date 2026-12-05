@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- 20 languages instead of 2: Czech, Danish, Dutch, English, Finnish, French, German, Greek, Italian,
+  Japanese, Korean, Norwegian (Bokmål), Polish, Portuguese (Brazil), Russian, Simplified Chinese,
+  Spanish, Swedish, Turkish and Ukrainian. The guest card (hint, "Password", placeholder name) uses
+  the chosen language too. At first start QRiFi picks the system language; English otherwise.
+- Windows: the language is now chosen from a list (bottom left) instead of the EN | DE switch.
+  Japanese, Korean and Chinese use the matching Windows font (Yu Gothic UI, Malgun Gothic,
+  Microsoft YaHei UI) for the window and the card.
+- The self-test also checks that every language has every text.
 - QRiFi is open source: licensed under Apache 2.0 or MIT, at your option (`LICENSE-APACHE`,
   `LICENSE-MIT`). The app itself is unchanged.
 

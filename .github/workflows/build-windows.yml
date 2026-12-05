@@ -78,7 +78,7 @@ jobs:
               .\build-msi.ps1 -NoSign
           }
 
-      - name: Self-test (QR codes must match tests/vectors.txt)
+      - name: Self-test (QR codes must match tests/vectors.txt, translations complete)
         run: |
           $p = Start-Process .\QRiFi.exe -ArgumentList '--selftest', 'tests\vectors.txt' -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
           Get-Content selftest.txt
