@@ -2314,8 +2314,17 @@ namespace QRiFi
             return s.Length == 0 ? "WLAN" : s;
         }
 
+        // Noch nicht übernommene Eingaben (Entprellung, 250 ms) sofort übernehmen – sonst würden
+        // Speichern/Kopieren/Drucken einen QR-Code mit dem vorherigen Namen/Passwort ausgeben.
+        // (Die macOS-App aktualisiert bei jeder Eingabe sofort.)
+        void FlushPendingInput()
+        {
+            if (debounce.Enabled) UpdateQr();
+        }
+
         void SaveQr()
         {
+            FlushPendingInput();
             if (qr == null) return;
             using (var dlg = new SaveFileDialog())
             {
@@ -2347,6 +2356,7 @@ namespace QRiFi
 
         void CopyQr()
         {
+            FlushPendingInput();
             if (qr == null) return;
             try
             {
@@ -2359,6 +2369,7 @@ namespace QRiFi
         // Druckt die Karte 12 cm breit, oben mittig auf der Seite
         void PrintCard()
         {
+            FlushPendingInput();
             if (qr == null) return;
             var c = card;
             try
