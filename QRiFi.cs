@@ -1382,7 +1382,7 @@ namespace QRiFi
             var el = Elements(s);
             for (int n = el.Length - 1; n > 0; n--)
             {
-                text = string.Concat(el, 0, n) + "…";
+                text = string.Join("", el, 0, n) + "…";
                 if (Measure(g, text, family, style, min) <= Inner) return min;
             }
             text = "…";
