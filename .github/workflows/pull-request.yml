@@ -51,6 +51,6 @@ jobs:
             echo "PR contains commits not authored by Dependabot – leaving it for review."
             exit 0
           fi
-          # Autor fest auf Dependabots noreply-Adresse: GitHub-Merges setzen sonst ggf. die private Konto-E-Mail
-          gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA" \
-            --author-email "49699333+dependabot[bot]@users.noreply.github.com"
+          # Autor des Squash-Commits ist der PR-Autor, hier also immer Dependabot mit seiner noreply-Adresse.
+          # Kein --author-email: GitHub lehnt fremde Adressen ab ("Invalid email address").
+          gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"
