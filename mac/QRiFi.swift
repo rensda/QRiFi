@@ -1320,9 +1320,12 @@ final class Model: ObservableObject {
         guard qr != nil else { return }
         guard let data = card.pngData(scale: 1) else { setStatus("CopyFailed", 3); return }
         let pb = NSPasteboard.general
-        pb.clearContents()
+        // The card contains the WiFi password: keep it on this Mac (no Universal Clipboard)
+        // and mark it as confidential for clipboard managers (nspasteboard.org)
+        pb.prepareForNewContents(with: .currentHostOnly)
         pb.setData(data, forType: .png)
         if let img = NSImage(data: data), let tiff = img.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+        pb.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
         setStatus("Copied", 1)
     }
 

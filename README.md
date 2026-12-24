@@ -54,7 +54,8 @@ msiexec /i QRiFi-1.0.0-x64.msi /qn
   `QRiFi.ini` next to the portable EXE.
 
 **Code signing:** without the `WINDOWS_CERT_PFX` / `WINDOWS_CERT_PASSWORD` secrets the files are
-unsigned and SmartScreen warns on first start ("More info" → "Run anyway").
+unsigned and SmartScreen warns on first start ("More info" → "Run anyway"). CI only signs builds of
+`main` and release tags (Windows and macOS).
 
 ### macOS
 

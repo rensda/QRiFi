@@ -22,4 +22,6 @@ public issue. QRiFi is a one-person project; answers are best effort.
 ## Honest limits
 
 - Without signing secrets the Windows files are unsigned and the macOS app is only ad-hoc signed.
-- Saved images and the clipboard are readable by other programs running as the same user.
+- Saved images and the clipboard are readable by other programs running as the same user. Copied
+  cards are kept out of the Windows clipboard history and cloud clipboard and off Universal Clipboard;
+  third-party clipboard managers may ignore that request.

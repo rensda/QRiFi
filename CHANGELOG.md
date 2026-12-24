@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Copy: the card contains the WiFi password, so it no longer goes into the Windows clipboard history
+  or cloud clipboard, nor to other Apple devices through Universal Clipboard. Pasting on the same
+  computer works as before.
+- Windows: Save, Copy and Print right after typing no longer use the previous name or password.
+- Windows: a network name too long for the card is shortened correctly instead of showing
+  "System.String[]…".
+- Build: signing certificates are only used for `main` and release tags, never for unreviewed branches.
+
 ## 1.2.0 – 2026-12-05
 
 - 20 languages instead of 2: Czech, Danish, Dutch, English, Finnish, French, German, Greek, Italian,

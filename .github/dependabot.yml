@@ -12,6 +12,10 @@ updates:
       day: monday
       time: "05:00"
       timezone: Europe/Vienna
+    # Neue Versionen erst nach 7 Tagen vorschlagen (Schutz vor kompromittierten Releases, da
+    # Minor/Patch automatisch gemergt wird). Sicherheitsupdates sind davon nicht betroffen.
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         update-types:
