@@ -2360,7 +2360,17 @@ namespace QRiFi
             if (qr == null) return;
             try
             {
-                using (var bmp = card.ToBitmap(1f)) Clipboard.SetImage(bmp);
+                using (var bmp = card.ToBitmap(1f))
+                {
+                    // Die Karte enthält das WLAN-Passwort: nicht in den Zwischenablage-Verlauf (Win+V) und
+                    // nicht in die Cloud-Zwischenablage. Einfügen (Strg+V) funktioniert wie gewohnt.
+                    var data = new DataObject();
+                    data.SetImage(bmp);
+                    foreach (string f in new[] { "ExcludeClipboardContentFromMonitorProcessing",
+                                                 "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+                        data.SetData(f, false, new MemoryStream(new byte[4]));   // DWORD 0
+                    Clipboard.SetDataObject(data, true);
+                }
                 SetStatus(T("Copied"), pal.Ok);
             }
             catch (Exception ex) { SetStatus(T("CopyFailed") + ex.Message, pal.Error); }
