@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1 – 2026-12-24
 
 - Copy: the card contains the WiFi password, so it no longer goes into the Windows clipboard history
   or cloud clipboard, nor to other Apple devices through Universal Clipboard. Pasting on the same
