@@ -43,7 +43,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      HAS_SIGNING: ${{ secrets.WINDOWS_CERT_PFX != '' }}
+      # Signier-Secrets nur für main und Release-Tags – nie für ungeprüfte Branches (z. B. claude/security-fix-*)
+      HAS_SIGNING: ${{ secrets.WINDOWS_CERT_PFX != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     defaults:
       run:
         shell: powershell
@@ -74,7 +75,7 @@ jobs:
           if ($env:CERT_THUMBPRINT) {
               .\build-msi.ps1 -CertThumbprint $env:CERT_THUMBPRINT
           } else {
-              Write-Host "::warning::Kein Zertifikat hinterlegt (Secret WINDOWS_CERT_PFX) - EXE und MSI sind NICHT signiert."
+              Write-Host "::warning::Kein Zertifikat (Secret WINDOWS_CERT_PFX fehlt oder Branch ist nicht main/Release-Tag) - EXE und MSI sind NICHT signiert."
               .\build-msi.ps1 -NoSign
           }
 

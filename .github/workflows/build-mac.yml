@@ -54,7 +54,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     env:
-      HAS_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' }}
+      # Signier-Secrets nur für main und Release-Tags – nie für ungeprüfte Branches (z. B. claude/security-fix-*)
+      HAS_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
       HAS_NOTARY: ${{ secrets.APPLE_APP_PASSWORD != '' }}
 
     steps:

@@ -40,6 +40,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # Unverändertes .git sichern: "Publish" arbeitet damit statt mit einem evtl. veränderten (Hooks, Konfiguration)
+      - name: Keep a clean copy of .git
+        run: cp -a .git "$RUNNER_TEMP/git-clean"
+
       # Prüft nur die Form des Tokens (Länge, Präfix, erlaubte Zeichen) – der Wert selbst wird nie ausgegeben
       - name: Check token format
         env:
@@ -98,6 +102,8 @@ jobs:
             - Fix a finding directly in the files ONLY when the fix is small, clearly correct and
               keeps both apps' behaviour identical (Windows and macOS must stay in sync). Do not
               change the QR encoder unless you found a real bug. Otherwise report it unfixed.
+            - Never edit files under .github/workflows/: the workflow cannot push them and discards such
+              edits. Report these findings unfixed, with the suggested change.
             - Always write your report to the file .claude-review/report.md (create the folder),
               in English, with these sections: "Summary" (one paragraph), "Fixed" (list),
               "Not fixed" (list, with why), "Checked and fine" (short list).
@@ -122,6 +128,7 @@ jobs:
           set -euo pipefail
           report=".claude-review/report.md"
           body="$RUNNER_TEMP/issue.md"
+          failed=0
           # Ohne Bericht (z. B. Anmeldung fehlgeschlagen) kein leeres Issue – der fehlgeschlagene Lauf meldet sich selbst
           if [ ! -s "$report" ]; then
             echo "No report written – no issue created. See the step 'Show Claude error'."
@@ -136,29 +143,55 @@ jobs:
           # Änderungen von Claude (ohne den Bericht selbst) auf einen eigenen Branch.
           # Einen PR legt der Workflow bewusst NICHT an: Das Repo erlaubt GitHub Actions keine PRs
           # (sichere Voreinstellung). Das Issue enthält stattdessen den Link, um den PR anzulegen.
-          rm -rf .claude-review
+          # Mit dem gesicherten .git arbeiten, nicht mit dem evtl. veränderten im Arbeitsverzeichnis
+          export GIT_DIR="$RUNNER_TEMP/git-clean" GIT_WORK_TREE="$PWD"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain)" ]; then
-            branch="claude/security-fix-$RUN_ID"
-            git switch -c "$branch"
-            git add -A
-            git commit -q -m "Security fixes from the weekly Claude review" \
-                       -m "Run: $RUN_URL"
-            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-            git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q origin "$branch"
-            # Builds (inkl. Selbsttest) für den Fix-Branch starten
-            gh workflow run build-windows.yml --ref "$branch"
-            gh workflow run build-mac.yml --ref "$branch"
+          # GITHUB_TOKEN darf keine Workflow-Dateien pushen: solche Änderungen nicht übernehmen und im Issue
+          # nennen, sonst schlägt der Push fehl und der Bericht geht verloren.
+          skipped="$(git status --porcelain --untracked-files=all -- .github/workflows)"
+          if [ -n "$skipped" ]; then
             {
               echo
               echo "---"
-              echo "Claude's fixes are on the branch \`$branch\`. The Windows and macOS builds (with self-test) were started for it."
+              echo "Changes to workflow files were discarded (the workflow may not push them), please apply them by hand:"
               echo
-              echo "Review the changes and open the pull request: $GITHUB_SERVER_URL/$GH_REPO/compare/main...$branch?expand=1"
+              printf '%s\n' "$skipped" | sed 's/^/    /'
             } >> "$body"
+          fi
+          git add -A -- . ':(exclude).github/workflows' ':(exclude).claude-review'
+          if ! git diff --cached --quiet; then
+            branch="claude/security-fix-$RUN_ID"
+            git switch -c "$branch"
+            git commit -q -m "Security fixes from the weekly Claude review" \
+                       -m "Run: $RUN_URL"
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            # Ein Fehler hier darf das Issue nicht verhindern: erst Bericht anlegen, dann den Lauf rot melden
+            if git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q origin "$branch"; then
+              # Builds (inkl. Selbsttest, ohne Signatur) für den Fix-Branch starten
+              builds="The Windows and macOS builds (with self-test, unsigned) were started for it."
+              if ! gh workflow run build-windows.yml --ref "$branch" || ! gh workflow run build-mac.yml --ref "$branch"; then
+                builds="Not all builds could be started, please start them by hand."
+                failed=1
+              fi
+              {
+                echo
+                echo "---"
+                echo "Claude's fixes are on the branch \`$branch\`. $builds"
+                echo
+                echo "Review the changes and open the pull request: $GITHUB_SERVER_URL/$GH_REPO/compare/main...$branch?expand=1"
+              } >> "$body"
+            else
+              failed=1
+              {
+                echo
+                echo "---"
+                echo "Claude's fixes could not be pushed, see the run."
+              } >> "$body"
+            fi
           fi
 
           gh label create claude-security-review --force --color 5319E7 --description "Weekly security review by Claude"
           gh issue create --label claude-security-review \
             --title "Claude security review $(date -u +%Y-%m-%d)" --body-file "$body"
+          exit "$failed"
